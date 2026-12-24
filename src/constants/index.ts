@@ -26,6 +26,12 @@ export const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
 export const MAX_VIDEO_SIZE_BYTES = 50 * 1024 * 1024;
 export const MAX_BATCH_FILES = 20;
 
+export const QUERY_KEYS = {
+  PORTFOLIO: "portal-portfolio",
+  TRANSACTION_DETAIL: "portal-transaction-detail",
+  MARKET_PRICES: "portal-market-prices",
+} as const;
+
 export const SIGNIN_SLIDES: ReadonlyArray<AuthSlideItem> = [
   {
     url: "https://pub-d89922cb03b54e33ae779d915f49c77f.r2.dev/test/prudent-monitoring/brand/2b35bd29c8249b9bdecdd1053840d811.jpg",
