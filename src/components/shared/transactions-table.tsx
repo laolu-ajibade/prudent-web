@@ -167,9 +167,9 @@ export function TransactionsTable({
                         href={`${detailBaseHref}/${txn.id}`}
                         aria-label={`View ${txn.reference}`}
                         title={`View ${txn.reference}`}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border-hairline bg-surface-low text-on-surface transition-colors hover:border-outline hover:bg-surface-high"
+                        className="inline-flex h-8 w-8 items-center justify-center text-on-surface-variant transition-colors hover:text-on-surface"
                       >
-                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                        <Eye className="h-4 w-4" aria-hidden="true" />
                       </Link>
                     ) : null}
                   </div>
@@ -337,9 +337,9 @@ export function TransactionsTable({
                           aria-label={`View ${txn.reference}`}
                           title={`View ${txn.reference}`}
                           onClick={(e) => e.stopPropagation()}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-border-hairline bg-surface-low text-on-surface transition-colors hover:border-outline hover:bg-surface-high"
+                          className="inline-flex h-8 w-8 items-center justify-center text-on-surface-variant transition-colors hover:text-on-surface"
                         >
-                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                          <Eye className="h-4 w-4" aria-hidden="true" />
                         </Link>
                       </td>
                     ) : null}

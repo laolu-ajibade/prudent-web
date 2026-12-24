@@ -141,3 +141,7 @@ export interface ReportCardProps {
   onPublish?: (reportId: string) => Promise<void>;
   onDownloadEvidence: (evidence: EvidenceFileItem) => Promise<void>;
 }
+
+export interface QueryProviderProps {
+  children: React.ReactNode;
+}

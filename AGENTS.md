@@ -56,7 +56,7 @@ AFTER EVERY CODE CHANGE, WITHOUT EXCEPTION, YOU MUST:
   `any` is strictly prohibited anywhere in the codebase. Always use explicit types from `@/types`. For unknown payloads, use `unknown` with explicit narrowing.
 
 - **SERVICE/REPOSITORY ABSTRACTION:**
-  UI components must never perform direct `fetch` calls or local storage updates inline; always delegate through `src/services/api/*.service.ts`.
+  UI components must never perform direct `fetch` calls or local storage updates inline; always delegate through `src/services/api/*.service.ts` and manage server state in `src/hooks/*.ts` via **TanStack React Query** (`QueryProvider` in `src/components/shared/query-provider.tsx`, `QUERY_KEYS` in `src/constants/index.ts`).
 
 - **MEDIA UPLOADS & CLOUDFLARE R2 PERSISTENCE (STRICT `File` ONLY, NO LOCAL BLOBS):**
   All evidence uploads MUST use `uploadMediaFile` / `uploadMultipleMediaFiles` (presigned PUT directly to Cloudflare R2 with automatic `FormData` fallback to `/media/upload` or `/media/upload-multi`).

@@ -1,3 +1,4 @@
+import { QueryProvider } from "@/components/shared/query-provider";
 import type { Metadata } from "next";
 import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import type { ReactNode } from "react";
@@ -65,7 +66,7 @@ export default function RootLayout({
         suppressHydrationWarning
         className="min-h-dvh bg-surface font-sans text-on-surface antialiased"
       >
-        {children}
+        <QueryProvider>{children}</QueryProvider>
       </body>
     </html>
   );

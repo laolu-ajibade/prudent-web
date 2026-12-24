@@ -1,6 +1,6 @@
 "use client";
 
-import { ROLE_ROUTES } from "@/constants";
+import { QUERY_KEYS, ROLE_ROUTES } from "@/constants";
 import {
   clearAuthSession,
   getStoredRefreshToken,
@@ -10,35 +10,28 @@ import {
 import { prudentService } from "@/services/api/prudent.service";
 import type {
   AuthUser,
-  CommodityMarketQuote,
   EvidenceFileItem,
   PortfolioMetrics,
-  TransactionDetail,
-  TransactionSummary,
   UserRole,
 } from "@/types";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
+const EMPTY_METRICS: PortfolioMetrics = {
+  totalDeployedNgn: 0,
+  totalRepaidNgn: 0,
+  totalOutstandingExposureNgn: 0,
+  activeTransactionsCount: 0,
+  openAlertsCount: 0,
+};
+
 export function usePortalSession(expectedRole: UserRole) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [transactions, setTransactions] = useState<TransactionSummary[]>([]);
-  const [totalCount, setTotalCount] = useState(0);
-  const [isExporting, setIsExporting] = useState(false);
-  const [metrics, setMetrics] = useState<PortfolioMetrics>({
-    totalDeployedNgn: 0,
-    totalRepaidNgn: 0,
-    totalOutstandingExposureNgn: 0,
-    activeTransactionsCount: 0,
-    openAlertsCount: 0,
-  });
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [detail, setDetail] = useState<TransactionDetail | null>(null);
-  const [quotes, setQuotes] = useState<CommodityMarketQuote[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isDetailLoading, setIsDetailLoading] = useState(false);
-  const [isRefreshingMarket, setIsRefreshingMarket] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   const [toast, setToast] = useState<{
     message: string;
     isError: boolean;
@@ -49,54 +42,7 @@ export function usePortalSession(expectedRole: UserRole) {
     setTimeout(() => setToast(null), 4000);
   }, []);
 
-  const loadPortfolio = useCallback(async () => {
-    const data = await prudentService.getTransactions();
-    setTransactions(data.transactions);
-    setTotalCount(data.totalCount ?? data.transactions.length);
-    setMetrics(data.metrics);
-    setSelectedId((prev) => {
-      if (prev && data.transactions.some((t) => t.id === prev)) return prev;
-      return data.transactions[0]?.id ?? null;
-    });
-  }, []);
-
-  const loadDetail = useCallback(
-    async (id: string | null) => {
-      if (!id) {
-        setDetail(null);
-        return;
-      }
-      setIsDetailLoading(true);
-      try {
-        const data = await prudentService.getTransactionDetail(id);
-        setDetail(data);
-      } catch (err: unknown) {
-        showToast(
-          err instanceof Error ? err.message : "Failed to load transaction",
-          true,
-        );
-      } finally {
-        setIsDetailLoading(false);
-      }
-    },
-    [showToast],
-  );
-
-  const loadMarket = useCallback(
-    async (refresh = false) => {
-      setIsRefreshingMarket(true);
-      try {
-        const market = await prudentService.getMarketPrices(refresh);
-        setQuotes(market.quotes);
-      } catch {
-        showToast("Unable to refresh market prices", true);
-      } finally {
-        setIsRefreshingMarket(false);
-      }
-    },
-    [showToast],
-  );
-
+  // Verify local session and role ownership before enabling portal queries.
   useEffect(() => {
     const token = getStoredToken();
     const storedUser = getStoredUser();
@@ -109,28 +55,100 @@ export function usePortalSession(expectedRole: UserRole) {
       return;
     }
     setUser(storedUser);
+  }, [expectedRole, router]);
 
-    Promise.all([loadPortfolio(), loadMarket(false)])
-      .catch((err: unknown) => {
-        showToast(err instanceof Error ? err.message : "Session expired", true);
-        clearAuthSession();
-        router.replace("/login");
-      })
-      .finally(() => setIsLoading(false));
-  }, [expectedRole, loadMarket, loadPortfolio, router, showToast]);
+  const portfolioQuery = useQuery({
+    queryKey: [QUERY_KEYS.PORTFOLIO, expectedRole, user?.id],
+    queryFn: () => prudentService.getTransactions(),
+    enabled: Boolean(user),
+  });
+
+  const transactions = portfolioQuery.data?.transactions ?? [];
+  const totalCount = portfolioQuery.data?.totalCount ?? transactions.length;
+  const metrics = portfolioQuery.data?.metrics ?? EMPTY_METRICS;
+
+  // Keep a valid default transaction selected whenever the portfolio list updates.
+  useEffect(() => {
+    if (!portfolioQuery.data) return;
+    setSelectedId((prev) => {
+      if (prev && portfolioQuery.data.transactions.some((t) => t.id === prev)) {
+        return prev;
+      }
+      return portfolioQuery.data.transactions[0]?.id ?? null;
+    });
+  }, [portfolioQuery.data]);
+
+  // Redirect to login if the initial portfolio fetch fails (e.g. revoked/expired session).
+  useEffect(() => {
+    if (!portfolioQuery.isError) return;
+    const err = portfolioQuery.error;
+    showToast(err instanceof Error ? err.message : "Session expired", true);
+    clearAuthSession();
+    queryClient.clear();
+    router.replace("/login");
+  }, [
+    portfolioQuery.error,
+    portfolioQuery.isError,
+    queryClient,
+    router,
+    showToast,
+  ]);
+
+  const detailQuery = useQuery({
+    queryKey: [QUERY_KEYS.TRANSACTION_DETAIL, expectedRole, selectedId],
+    queryFn: () => prudentService.getTransactionDetail(selectedId as string),
+    enabled: Boolean(user && selectedId),
+  });
 
   useEffect(() => {
-    if (selectedId) {
-      void loadDetail(selectedId);
-    }
-  }, [selectedId, loadDetail]);
+    if (!detailQuery.isError) return;
+    const err = detailQuery.error;
+    showToast(
+      err instanceof Error ? err.message : "Failed to load transaction",
+      true,
+    );
+  }, [detailQuery.error, detailQuery.isError, showToast]);
 
+  const marketQuery = useQuery({
+    queryKey: [QUERY_KEYS.MARKET_PRICES],
+    queryFn: () => prudentService.getMarketPrices(false),
+    enabled: Boolean(user),
+    staleTime: 60_000,
+  });
+
+  const refreshMarketMutation = useMutation({
+    mutationFn: () => prudentService.getMarketPrices(true),
+    onSuccess: (data) => {
+      // Seed the shared market cache directly so all mounted panels update immediately.
+      queryClient.setQueryData([QUERY_KEYS.MARKET_PRICES], data);
+    },
+    onError: () => {
+      showToast("Unable to refresh market prices", true);
+    },
+  });
+
+  const loadMarket = useCallback(
+    async (refresh = false) => {
+      if (refresh) {
+        await refreshMarketMutation.mutateAsync();
+        return;
+      }
+      await queryClient.invalidateQueries({
+        queryKey: [QUERY_KEYS.MARKET_PRICES],
+      });
+    },
+    [queryClient, refreshMarketMutation],
+  );
+
+  // Invalidate both portfolio and active detail queries after mutations so server totals stay authoritative.
   const handleRefreshAll = useCallback(async () => {
-    await loadPortfolio();
-    if (selectedId) {
-      await loadDetail(selectedId);
-    }
-  }, [loadDetail, loadPortfolio, selectedId]);
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.PORTFOLIO] }),
+      queryClient.invalidateQueries({
+        queryKey: [QUERY_KEYS.TRANSACTION_DETAIL],
+      }),
+    ]);
+  }, [queryClient]);
 
   const handleDownloadEvidence = useCallback(
     async (evidence: EvidenceFileItem) => {
@@ -169,8 +187,10 @@ export function usePortalSession(expectedRole: UserRole) {
     const refreshToken = getStoredRefreshToken();
     void prudentService.logout(refreshToken).catch(() => {});
     clearAuthSession();
+    // Clear cached role-scoped data so a subsequent login never sees stale state.
+    queryClient.clear();
     router.replace("/login");
-  }, [router]);
+  }, [queryClient, router]);
 
   return {
     user,
@@ -179,11 +199,12 @@ export function usePortalSession(expectedRole: UserRole) {
     metrics,
     selectedId,
     setSelectedId,
-    detail,
-    quotes,
-    isLoading,
-    isDetailLoading,
-    isRefreshingMarket,
+    detail: detailQuery.data ?? null,
+    quotes: marketQuery.data?.quotes ?? [],
+    isLoading: !user || portfolioQuery.isPending,
+    isDetailLoading: Boolean(selectedId) && detailQuery.isPending,
+    isRefreshingMarket:
+      marketQuery.isFetching || refreshMarketMutation.isPending,
     isExporting,
     toast,
     showToast,
