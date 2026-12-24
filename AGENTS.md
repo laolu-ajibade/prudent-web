@@ -29,6 +29,9 @@ AFTER EVERY CODE CHANGE, WITHOUT EXCEPTION, YOU MUST:
 - **STANDALONE & INDEPENDENT DEPLOYMENT:**
   `client/` (`prudent-web`) is a 100% standalone, independently deployed project. It MUST NOT depend on `server/` (`prudent-api`) or any shared root monorepo packages. All types, DTOs, schemas, and API client interfaces must remain completely self-contained within `client/`.
 
+- **DESIGN SYSTEM COMPLIANCE (`DESIGN.md`):**
+  All UI, visual design, typography, color palettes (primary `#0f172a`, secondary `#15803d`, surface `#f7fafe`), and component patterns must strictly follow `client/DESIGN.md`.
+
 - **STRICT TAILWIND UTILITY FIRST (NO AD-HOC GLOBAL CSS):**
   All UI styling across the application must strictly use **Tailwind CSS utility classes** and semantic design tokens defined in `@theme` in `src/app/globals.css`.
   - Never write non-standard arbitrary media query classes like `[max-width:750px]:*`. Always use official Tailwind breakpoint prefixes: `sm:`, `md:`, `lg:`, `xl:`.
@@ -84,7 +87,7 @@ AFTER EVERY CODE CHANGE, WITHOUT EXCEPTION, YOU MUST:
 
 Follow these rules when building and preparing `client/` for Vercel production launch (see `docs/TODO_CLIENT_LAUNCH.md` for the full checklist):
 
-- **Prefer Built-In Next.js Features:** Use Metadata API (`metadataBase`, `alternates.canonical`, unique titles < 60 chars, descriptions < 160 chars, OG/Twitter tags), `app/sitemap.ts`, `app/robots.ts` (excluding private portals `/prudent`, `/investor`, `/investee` and `noindex` on preview/staging), `next/image`, `next/font`, `error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx`, and `headers()` in `next.config.*` instead of adding extra libraries.
+- **Prefer Built-In Next.js Features:** Use Metadata API (`metadataBase`, `alternates.canonical`, unique titles < 60 chars, descriptions < 160 chars, OG/Twitter tags), `app/sitemap.ts`, `app/robots.ts` (excluding private portals `/prudent`, `/investor`, `/investee` and `noindex` on preview/staging), `app/manifest.ts`, `next/image` (serving hosted R2 URLs for generated imagery; only logo/favicon local), `next/font`, `error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx`, and `headers()` in `next.config.*` instead of adding extra libraries.
 - **Server Components by Default:** Keep `"use client"` pushed down to interactive leaf components; avoid request waterfalls.
 - **Stability & UX:** Every data screen must have skeleton loading, useful empty states, and clear error states; forms must prevent double-submit and show toast feedback on success/failure; zero `console.log` or placeholder text.
 - **Accessibility & Responsiveness:** One `<h1>` per page, `<label>` on all inputs, `aria-label` on icon-only buttons, keyboard-operable modals/menus, `44px` mobile touch targets, `prefers-reduced-motion`, `dvh` instead of `100vh`, and zero horizontal scroll from `320px` up.
