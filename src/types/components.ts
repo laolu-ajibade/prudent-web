@@ -1,0 +1,143 @@
+import type { ReactNode } from "react";
+import type { AuthUser } from "./auth";
+import type {
+  AuditLogItem,
+  CommodityMarketQuote,
+  EvidenceFileItem,
+  InvesteeProfile,
+  InvestorProfile,
+  MonitoringReportItem,
+  PortfolioMetrics,
+  RiskAlertItem,
+  TransactionDetail,
+  TransactionSummary,
+} from "./domain";
+
+export interface StatusBadgeProps {
+  status: string;
+}
+
+export interface PrudentLogoProps {
+  size?: "sm" | "md";
+}
+
+export interface MetricCardProps {
+  label: string;
+  value: string;
+  sublabel?: string;
+  icon?: "deployed" | "repaid" | "exposure" | "alerts";
+  tone?: "default" | "mint" | "coral";
+  progressPct?: number;
+}
+
+export interface PortalHeaderProps {
+  user: AuthUser;
+  title: string;
+  subtitle: string;
+  onLogout: () => void;
+}
+
+export interface MarketIntelligencePanelProps {
+  quotes: CommodityMarketQuote[];
+  isRefreshing: boolean;
+  onRefresh: () => void;
+}
+
+export interface TransactionsTableProps {
+  transactions: TransactionSummary[];
+  selectedId?: string | null;
+  onSelect?: (id: string) => void;
+  detailBaseHref?: string;
+  showInvestor?: boolean;
+  showInvestee?: boolean;
+  totalCount?: number;
+  maxVisibleRows?: number;
+  viewAllHref?: string;
+  onExportExcel?: (search: string) => Promise<void>;
+  isExporting?: boolean;
+  searchQuery?: string;
+  onSearchChange?: (query: string) => void;
+}
+
+export interface TransactionDetailViewProps {
+  expectedRole: AuthUser["role"];
+  transactionId: string;
+  backHref: string;
+}
+
+export interface AuthSlideItem {
+  url: string;
+  alt: string;
+  metricLabel: string;
+  metricValue: string;
+  accentLabel: string;
+  accentValue: string;
+}
+
+export interface AuthSplitLayoutProps {
+  variant: "signin" | "signup";
+  children: ReactNode;
+}
+
+export interface TransactionRegisterViewProps {
+  expectedRole: AuthUser["role"];
+  title: string;
+  subtitle: string;
+  backHref: string;
+  showInvestor?: boolean;
+  showInvestee?: boolean;
+}
+
+export interface AuditTrailTableProps {
+  logs: AuditLogItem[];
+  totalCount?: number;
+  maxVisibleRows?: number;
+  viewAllHref?: string;
+  onExportExcel?: (search: string) => Promise<void>;
+  isExporting?: boolean;
+  searchQuery?: string;
+  onSearchChange?: (query: string) => void;
+}
+
+export interface TransactionDetailPanelProps {
+  detail: TransactionDetail | null;
+  marketQuote?: CommodityMarketQuote;
+  isLoading: boolean;
+  role: AuthUser["role"];
+  onDownloadEvidence: (evidence: EvidenceFileItem) => Promise<void>;
+  onRefresh: () => Promise<void>;
+}
+
+export interface PrudentActionsPanelProps {
+  detail: TransactionDetail;
+  onRefresh: () => Promise<void>;
+  onToast: (message: string, isError?: boolean) => void;
+}
+
+export interface CreateTransactionModalProps {
+  isOpen: boolean;
+  investees: InvesteeProfile[];
+  investors: InvestorProfile[];
+  onClose: () => void;
+  onCreated: () => Promise<void>;
+  onToast: (message: string, isError?: boolean) => void;
+}
+
+export interface CreateInvesteeModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onCreated: () => Promise<void>;
+  onToast: (message: string, isError?: boolean) => void;
+}
+
+export interface PortfolioOverviewProps {
+  metrics: PortfolioMetrics;
+  alerts: RiskAlertItem[];
+}
+
+export interface ReportCardProps {
+  report: MonitoringReportItem;
+  isAdmin: boolean;
+  onPublish?: (reportId: string) => Promise<void>;
+  onDownloadEvidence: (evidence: EvidenceFileItem) => Promise<void>;
+}
