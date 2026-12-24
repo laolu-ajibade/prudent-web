@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PrudentLogo } from "./prudent-logo";
 
-const SLIDE_INTERVAL_MS = 4500;
+const SLIDE_INTERVAL_MS = 5000;
 
 export function AuthSplitLayout({ variant, children }: AuthSplitLayoutProps) {
   const slides = variant === "signin" ? SIGNIN_SLIDES : SIGNUP_SLIDES;
@@ -62,7 +62,7 @@ export function AuthSplitLayout({ variant, children }: AuthSplitLayoutProps) {
           </div>
         </Link>
 
-        <div className="my-auto max-w-lg py-8">
+        <div className="my-auto max-w-xl py-8">
           <h2 className="text-3xl font-bold leading-tight tracking-tight text-white xl:text-4xl">
             {variant === "signin"
               ? "Verify every deployed naira with proof."
@@ -97,7 +97,7 @@ export function AuthSplitLayout({ variant, children }: AuthSplitLayoutProps) {
                       height={450}
                       priority={idx === 0}
                       sizes="(min-width: 1024px) 42vw, 100vw"
-                      className="h-56 w-full object-cover"
+                      className="h-64 w-full object-cover xl:h-72"
                     />
                   </div>
                 ))}
