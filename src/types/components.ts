@@ -45,6 +45,7 @@ export interface TransactionsTableProps {
   showInvestor?: boolean;
   showInvestee?: boolean;
   showProcurement?: boolean;
+  showReference?: boolean;
   totalCount?: number;
   maxVisibleRows?: number;
   viewAllHref?: string;
@@ -78,6 +79,7 @@ export interface TransactionRegisterViewProps {
   showInvestor?: boolean;
   showInvestee?: boolean;
   showProcurement?: boolean;
+  showReference?: boolean;
 }
 
 export interface AuditTrailTableProps {

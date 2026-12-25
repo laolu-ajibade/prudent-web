@@ -23,6 +23,7 @@ export function TransactionsTable({
   showInvestor = true,
   showInvestee = true,
   showProcurement = false,
+  showReference = false,
   totalCount,
   maxVisibleRows,
   viewAllHref,
@@ -296,7 +297,7 @@ export function TransactionsTable({
         <table className="w-full border-collapse text-left">
           <thead>
             <tr className="border-b border-border-hairline bg-surface-low text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
-              <th className="px-4 py-3">Reference</th>
+              {showReference ? <th className="px-4 py-3">Reference</th> : null}
               {showInvestee ? <th className="px-4 py-3">Investee</th> : null}
               {showInvestor ? <th className="px-4 py-3">Investor</th> : null}
               <th className="px-4 py-3">Commodity</th>
@@ -351,9 +352,11 @@ export function TransactionsTable({
                         : "hover:bg-surface-low/50"
                     }`}
                   >
-                    <td className="whitespace-nowrap px-4 py-3 font-mono text-xs font-semibold text-primary">
-                      {txn.reference}
-                    </td>
+                    {showReference ? (
+                      <td className="whitespace-nowrap px-4 py-3 font-mono text-xs font-semibold text-primary">
+                        {txn.reference}
+                      </td>
+                    ) : null}
                     {showInvestee ? (
                       <td
                         title={txn.investee.businessName}

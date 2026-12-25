@@ -139,6 +139,7 @@ export function TransactionRegisterView({
         showInvestor={showInvestor}
         showInvestee={showInvestee}
         showProcurement
+        showReference
         searchQuery={searchQuery}
         onSearchChange={(q) => {
           setSearchQuery(q);
