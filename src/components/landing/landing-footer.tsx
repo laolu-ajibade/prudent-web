@@ -21,8 +21,11 @@ const FOOTER_COLUMNS = [
   {
     title: "Resources",
     links: [
-      { label: "Coverage & Sectors", href: "#coverage" },
-      { label: "Questions", href: "#faq" },
+      { label: "About Us", href: "/about" },
+      { label: "Coverage & Sectors", href: "/#coverage" },
+      { label: "Questions", href: "/#faq" },
+      { label: "Contact", href: "/about#contact" },
+      { label: "Privacy Policy", href: "/privacy" },
     ],
   },
 ];

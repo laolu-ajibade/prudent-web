@@ -5,7 +5,14 @@ const siteUrl = (
 ).replace(/\/+$/, "");
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const routes = ["", "/login", "/signup", "/forgot-password"];
+  const routes = [
+    "",
+    "/about",
+    "/privacy",
+    "/login",
+    "/signup",
+    "/forgot-password",
+  ];
   const lastModified = new Date("2026-12-24T00:00:00Z");
 
   return routes.map((route) => ({

@@ -9,7 +9,7 @@ import { evaluatePasswordStrength } from "@/utils/password";
 import { Check, Eye, EyeOff, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 export default function SignupPage() {
   const router = useRouter();
@@ -20,6 +20,13 @@ export default function SignupPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [role, setRole] = useState<"INVESTOR" | "INVESTEE">("INVESTOR");
+
+  useEffect(() => {
+    const paramRole = new URLSearchParams(window.location.search).get("role");
+    if (paramRole === "INVESTOR" || paramRole === "INVESTEE") {
+      setRole(paramRole);
+    }
+  }, []);
   const [organizationName, setOrganizationName] = useState("");
   const [sector, setSector] = useState("Agriculture");
   const [otp, setOtp] = useState("");
