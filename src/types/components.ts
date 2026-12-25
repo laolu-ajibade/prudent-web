@@ -6,6 +6,8 @@ import type {
   EvidenceFileItem,
   InvesteeProfile,
   InvestorProfile,
+  OperationRegisterItem,
+  PortfolioMetrics,
   TransactionDetail,
   TransactionSummary,
 } from "./domain";
@@ -95,8 +97,32 @@ export interface TransactionDetailPanelProps {
   marketQuote?: CommodityMarketQuote;
   isLoading: boolean;
   role: AuthUser["role"];
+  recordsHref?: string;
+}
+
+export interface OperationsRegisterViewProps {
+  expectedRole: AuthUser["role"];
+}
+
+export interface OperationDetailModalProps {
+  item: OperationRegisterItem | null;
+  detailBaseHref: string;
+  onClose: () => void;
   onDownloadEvidence: (evidence: EvidenceFileItem) => Promise<void>;
-  onRefresh: () => Promise<void>;
+  onUpdateDraftReport?: (
+    reportId: string,
+    payload: {
+      title: string;
+      observations: string;
+      verifiedVolumeMt: number;
+    },
+  ) => Promise<void>;
+  onDeleteDraftReport?: (reportId: string) => Promise<void>;
+  onDeleteDraftEvidence?: (
+    reportId: string,
+    evidenceId: string,
+    fileName: string,
+  ) => Promise<void>;
 }
 
 export interface PrudentActionsPanelProps {
@@ -121,6 +147,21 @@ export interface CreateInvesteeModalProps {
   onToast: (message: string, isError?: boolean) => void;
 }
 
+export interface ToastItem {
+  id: string;
+  message: string;
+  isError: boolean;
+}
+
+export interface ToastContextValue {
+  showToast: (message: string, isError?: boolean) => void;
+  showError: (err: unknown, fallback?: string) => void;
+}
+
+export interface ToastProviderProps {
+  children: ReactNode;
+}
+
 export interface QueryProviderProps {
   children: React.ReactNode;
 }
@@ -128,6 +169,7 @@ export interface QueryProviderProps {
 export type PortalNavIconKey =
   | "overview"
   | "transactions"
+  | "operations"
   | "audit"
   | "settings";
 
@@ -156,4 +198,22 @@ export interface PortalBannerProps {
 export interface PortalLoadingStateProps {
   variant?: "centered" | "dashboard" | "register" | "detail";
   label?: string;
+  user?: AuthUser | null;
+  title?: string;
 }
+
+export type PendingStatusChange =
+  | {
+      kind: "MILESTONE";
+      id: string;
+      title: string;
+      fromStatus: string;
+      toStatus: string;
+    }
+  | {
+      kind: "ALERT";
+      id: string;
+      title: string;
+      fromStatus: string;
+      toStatus: string;
+    };

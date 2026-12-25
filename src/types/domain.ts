@@ -197,3 +197,54 @@ export interface UploadedMediaResult {
   mimeType: string;
   sizeBytes: number;
 }
+
+export type OperationType =
+  | "REPORT"
+  | "REPAYMENT"
+  | "MILESTONE"
+  | "RISK_ALERT"
+  | "RECOMMENDATION";
+
+export interface OperationRegisterItem {
+  id: string;
+  type: OperationType;
+  transactionId: string;
+  transactionReference: string;
+  commodity: string;
+  investeeName: string;
+  title: string;
+  summary: string;
+  status: string;
+  occurredAt: string;
+  amountNgn?: number;
+  verifiedVolumeMt?: number;
+  version?: number;
+  targetDate?: string;
+  completedAt?: string | null;
+  severity?: AlertSeverity;
+  targetAudience?: RecommendationAudience;
+  authorName?: string;
+  evidenceFiles?: EvidenceFileItem[];
+  amendments?: ReportAmendmentItem[];
+}
+
+export interface ApiErrorDetail {
+  field?: string;
+  issue?: string;
+}
+
+export interface ApiErrorPayload {
+  error?: {
+    code?: string;
+    message?: string;
+    details?: ApiErrorDetail[];
+  };
+}
+
+export interface OperationsRegisterResponse {
+  items: OperationRegisterItem[];
+  totalCount: number;
+  page: number;
+  limit: number;
+  hasMore: boolean;
+}

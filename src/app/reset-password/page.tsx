@@ -1,6 +1,7 @@
 "use client";
 
 import { PrudentLogo } from "@/components/shared/prudent-logo";
+import { useToast } from "@/components/shared/toast-provider";
 import { prudentService } from "@/services/api/prudent.service";
 import { evaluatePasswordStrength } from "@/utils/password";
 import { Check, Eye, EyeOff, X } from "lucide-react";
@@ -18,7 +19,7 @@ function ResetPasswordForm() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { showError } = useToast();
   const [message, setMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -31,13 +32,12 @@ function ResetPasswordForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
     if (!passwordCheck.isValid) {
-      setError("Please satisfy all password requirements.");
+      showError("Please satisfy all password requirements.");
       return;
     }
     if (newPassword !== confirmPassword) {
-      setError("Passwords do not match.");
+      showError("Passwords do not match.");
       return;
     }
     setIsSubmitting(true);
@@ -50,7 +50,7 @@ function ResetPasswordForm() {
       setMessage(res.message);
       setTimeout(() => router.replace("/login"), 1200);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Password reset failed");
+      showError(err, "Password reset failed.");
     } finally {
       setIsSubmitting(false);
     }
@@ -195,15 +195,6 @@ function ResetPasswordForm() {
           </p>
         ) : null}
       </div>
-
-      {error ? (
-        <p
-          role="alert"
-          className="rounded-md bg-status-coral-bg px-3 py-2 text-xs font-medium text-status-coral-text"
-        >
-          {error}
-        </p>
-      ) : null}
 
       {message ? (
         <p className="rounded-md bg-status-mint-bg px-3 py-2 text-xs font-medium text-status-mint-text">

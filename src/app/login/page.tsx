@@ -2,6 +2,7 @@
 
 import { AuthSplitLayout } from "@/components/shared/auth-split-layout";
 import { PrudentLogo } from "@/components/shared/prudent-logo";
+import { useToast } from "@/components/shared/toast-provider";
 import { ROLE_ROUTES } from "@/constants";
 import { saveAuthSession } from "@/services/api/client";
 import { prudentService } from "@/services/api/prudent.service";
@@ -12,22 +13,21 @@ import { useState } from "react";
 
 export default function LoginPage() {
   const router = useRouter();
+  const { showError } = useToast();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
     setIsSubmitting(true);
     try {
       const res = await prudentService.login({ email, password });
       saveAuthSession(res.token, res.user, res.refreshToken);
       router.replace(ROLE_ROUTES[res.user.role]);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Invalid credentials");
+      showError(err, "Invalid email or password.");
     } finally {
       setIsSubmitting(false);
     }
@@ -107,15 +107,6 @@ export default function LoginPage() {
             </button>
           </div>
         </div>
-
-        {error ? (
-          <p
-            role="alert"
-            className="rounded-md bg-status-coral-bg px-3 py-2 text-xs font-medium text-status-coral-text"
-          >
-            {error}
-          </p>
-        ) : null}
 
         <button
           type="submit"

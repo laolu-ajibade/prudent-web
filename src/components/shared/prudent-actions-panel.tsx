@@ -1,23 +1,26 @@
 "use client";
 
-import { uploadMediaFile } from "@/services/api/media.service";
+import { MAX_EVIDENCE_FILES_PER_REPORT } from "@/constants";
+import { uploadMultipleMediaFiles } from "@/services/api/media.service";
 import { prudentService } from "@/services/api/prudent.service";
 import type {
   AlertStatus,
   EvidenceCategory,
   MilestoneStatus,
+  PendingStatusChange,
   PrudentActionsPanelProps,
   RecommendationAudience,
 } from "@/types";
 import {
-  Banknote,
   CheckCircle2,
   FilePlus2,
-  Flag,
-  ShieldAlert,
+  HelpCircle,
+  Pencil,
+  Trash2,
   Upload,
+  X,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type OperationsTabId = "reports" | "repayments" | "milestones" | "risk";
 
@@ -25,7 +28,7 @@ const OPERATIONS_TABS: ReadonlyArray<{
   id: OperationsTabId;
   label: string;
 }> = [
-  { id: "reports", label: "Reports" },
+  { id: "reports", label: "Reports & Evidence" },
   { id: "repayments", label: "Repayments" },
   { id: "milestones", label: "Milestones" },
   { id: "risk", label: "Risk & Mitigation" },
@@ -41,6 +44,8 @@ export function PrudentActionsPanel({
   const [verifiedMt, setVerifiedMt] = useState(
     String(detail.verifiedProcurementMt),
   );
+  const [draftFiles, setDraftFiles] = useState<File[]>([]);
+  const [showDraftTip, setShowDraftTip] = useState(false);
   const [repayAmount, setRepayAmount] = useState("");
   const [repayRef, setRepayRef] = useState("");
   const [recTitle, setRecTitle] = useState("");
@@ -55,6 +60,24 @@ export function PrudentActionsPanel({
   const [amendSummary, setAmendSummary] = useState("");
   const [amendVolumeMt, setAmendVolumeMt] = useState("");
   const [activeTab, setActiveTab] = useState<OperationsTabId>("reports");
+  const [draftToDelete, setDraftToDelete] = useState<{
+    id: string;
+    title: string;
+  } | null>(null);
+  const [editingDraftId, setEditingDraftId] = useState<string | null>(null);
+  const [editDraftTitle, setEditDraftTitle] = useState("");
+  const [editDraftVolumeMt, setEditDraftVolumeMt] = useState("");
+  const [editDraftObs, setEditDraftObs] = useState("");
+  const [pendingStatusChange, setPendingStatusChange] =
+    useState<PendingStatusChange | null>(null);
+
+  const reportError = (err: unknown, fallback: string) => {
+    onToast(err instanceof Error ? err.message : fallback, true);
+  };
+
+  useEffect(() => {
+    setVerifiedMt(String(detail.verifiedProcurementMt));
+  }, [detail.verifiedProcurementMt]);
 
   const handleMilestoneStatusChange = async (
     milestoneId: string,
@@ -66,7 +89,7 @@ export function PrudentActionsPanel({
       onToast("Milestone status updated");
       await onRefresh();
     } catch (err: unknown) {
-      onToast(err instanceof Error ? err.message : "Update failed", true);
+      reportError(err, "Update failed");
     } finally {
       setIsBusy(false);
     }
@@ -82,10 +105,26 @@ export function PrudentActionsPanel({
       onToast("Alert status updated");
       await onRefresh();
     } catch (err: unknown) {
-      onToast(err instanceof Error ? err.message : "Update failed", true);
+      reportError(err, "Update failed");
     } finally {
       setIsBusy(false);
     }
+  };
+
+  const handleConfirmStatusChange = async () => {
+    if (!pendingStatusChange) return;
+    if (pendingStatusChange.kind === "MILESTONE") {
+      await handleMilestoneStatusChange(
+        pendingStatusChange.id,
+        pendingStatusChange.toStatus as MilestoneStatus,
+      );
+    } else {
+      await handleAlertStatusChange(
+        pendingStatusChange.id,
+        pendingStatusChange.toStatus as AlertStatus,
+      );
+    }
+    setPendingStatusChange(null);
   };
 
   const handleAmendReport = async (e: React.FormEvent) => {
@@ -103,31 +142,79 @@ export function PrudentActionsPanel({
       onToast("Published report amended with audit trail");
       await onRefresh();
     } catch (err: unknown) {
-      onToast(err instanceof Error ? err.message : "Amendment failed", true);
+      reportError(err, "Amendment failed");
     } finally {
       setIsBusy(false);
     }
+  };
+
+  const handleSelectDraftFiles = (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
+    const incoming = Array.from(fileList);
+    const remaining = MAX_EVIDENCE_FILES_PER_REPORT - draftFiles.length;
+    if (remaining <= 0) {
+      reportError(
+        new Error(
+          `Maximum ${MAX_EVIDENCE_FILES_PER_REPORT} evidence files allowed per report.`,
+        ),
+        "Evidence limit reached",
+      );
+      return;
+    }
+    if (incoming.length > remaining) {
+      reportError(
+        new Error(
+          `You can attach up to ${MAX_EVIDENCE_FILES_PER_REPORT} evidence files per report (${remaining} remaining).`,
+        ),
+        "Too many files selected",
+      );
+      return;
+    }
+    setDraftFiles((prev) => [...prev, ...incoming]);
   };
 
   const handleCreateDraft = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsBusy(true);
     try {
-      await prudentService.createDraftReport({
+      const uploadedList =
+        draftFiles.length > 0 ? await uploadMultipleMediaFiles(draftFiles) : [];
+
+      const created = await prudentService.createDraftReport({
         transactionId: detail.id,
         title: reportTitle,
         observations: reportObs,
         verifiedVolumeMt: Number(verifiedMt),
       });
+
+      if (uploadedList.length > 0) {
+        await Promise.all(
+          uploadedList.map((uploaded) =>
+            prudentService.attachEvidence(created.id, {
+              fileName: uploaded.fileName,
+              mimeType: uploaded.mimeType,
+              sizeBytes: uploaded.sizeBytes,
+              r2Key: uploaded.key,
+              publicUrl: uploaded.url,
+              category: "INSPECTION_REPORT",
+            }),
+          ),
+        );
+      }
+
       setReportTitle("");
       setReportObs("");
-      onToast("Draft monitoring report saved");
+      setDraftFiles([]);
+      onToast(
+        uploadedList.length > 0
+          ? `Draft saved with ${uploadedList.length} evidence ${
+              uploadedList.length === 1 ? "file" : "files"
+            }`
+          : "Draft monitoring report saved",
+      );
       await onRefresh();
     } catch (err: unknown) {
-      onToast(
-        err instanceof Error ? err.message : "Failed to save draft",
-        true,
-      );
+      reportError(err, "Failed to save draft");
     } finally {
       setIsBusy(false);
     }
@@ -144,7 +231,7 @@ export function PrudentActionsPanel({
       );
       await onRefresh();
     } catch (err: unknown) {
-      onToast(err instanceof Error ? err.message : "Publish failed", true);
+      reportError(err, "Publish failed");
     } finally {
       setIsBusy(false);
     }
@@ -152,30 +239,109 @@ export function PrudentActionsPanel({
 
   const handleUploadEvidence = async (
     reportId: string,
-    file: File | undefined,
+    fileList: FileList | null,
+    existingCount: number,
     category: EvidenceCategory,
   ) => {
-    if (!file) return;
+    if (!fileList || fileList.length === 0) return;
+    const files = Array.from(fileList);
+    const remaining = MAX_EVIDENCE_FILES_PER_REPORT - existingCount;
+    if (remaining <= 0) {
+      reportError(
+        new Error(
+          `Maximum ${MAX_EVIDENCE_FILES_PER_REPORT} evidence files allowed per report.`,
+        ),
+        "Evidence limit reached",
+      );
+      return;
+    }
+    if (files.length > remaining) {
+      reportError(
+        new Error(
+          `You can attach up to ${MAX_EVIDENCE_FILES_PER_REPORT} evidence files per report (${remaining} remaining).`,
+        ),
+        "Too many files selected",
+      );
+      return;
+    }
+
     setIsUploading(true);
     try {
-      const uploaded = await uploadMediaFile(file);
-      await prudentService.attachEvidence(reportId, {
-        fileName: uploaded.fileName,
-        mimeType: uploaded.mimeType,
-        sizeBytes: uploaded.sizeBytes,
-        r2Key: uploaded.key,
-        publicUrl: uploaded.url,
-        category,
-      });
-      onToast(`Uploaded ${uploaded.fileName}`);
+      const uploadedList = await uploadMultipleMediaFiles(files);
+      await Promise.all(
+        uploadedList.map((uploaded) =>
+          prudentService.attachEvidence(reportId, {
+            fileName: uploaded.fileName,
+            mimeType: uploaded.mimeType,
+            sizeBytes: uploaded.sizeBytes,
+            r2Key: uploaded.key,
+            publicUrl: uploaded.url,
+            category,
+          }),
+        ),
+      );
+      onToast(
+        uploadedList.length === 1
+          ? `Uploaded ${uploadedList[0].fileName}`
+          : `Uploaded ${uploadedList.length} evidence files`,
+      );
       await onRefresh();
     } catch (err: unknown) {
-      onToast(
-        err instanceof Error ? err.message : "Evidence upload failed",
-        true,
-      );
+      reportError(err, "Evidence upload failed");
     } finally {
       setIsUploading(false);
+    }
+  };
+
+  const handleDeleteEvidence = async (
+    reportId: string,
+    evidenceId: string,
+    fileName: string,
+  ) => {
+    setIsBusy(true);
+    try {
+      await prudentService.deleteEvidence(reportId, evidenceId);
+      onToast(`Removed ${fileName}`);
+      await onRefresh();
+    } catch (err: unknown) {
+      reportError(err, "Failed to remove evidence");
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleSaveDraftEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingDraftId) return;
+    setIsBusy(true);
+    try {
+      await prudentService.updateDraftReport(editingDraftId, {
+        title: editDraftTitle.trim(),
+        observations: editDraftObs.trim(),
+        verifiedVolumeMt: Number(editDraftVolumeMt),
+      });
+      setEditingDraftId(null);
+      onToast("Draft report updated");
+      await onRefresh();
+    } catch (err: unknown) {
+      reportError(err, "Failed to update draft");
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleDeleteDraft = async () => {
+    if (!draftToDelete) return;
+    setIsBusy(true);
+    try {
+      await prudentService.deleteDraftReport(draftToDelete.id);
+      onToast(`Deleted draft "${draftToDelete.title}"`);
+      setDraftToDelete(null);
+      await onRefresh();
+    } catch (err: unknown) {
+      reportError(err, "Failed to delete draft");
+    } finally {
+      setIsBusy(false);
     }
   };
 
@@ -193,7 +359,7 @@ export function PrudentActionsPanel({
       onToast("Principal repayment recorded");
       await onRefresh();
     } catch (err: unknown) {
-      onToast(err instanceof Error ? err.message : "Repayment failed", true);
+      reportError(err, "Repayment failed");
     } finally {
       setIsBusy(false);
     }
@@ -214,10 +380,7 @@ export function PrudentActionsPanel({
       onToast("Recommendation published");
       await onRefresh();
     } catch (err: unknown) {
-      onToast(
-        err instanceof Error ? err.message : "Failed to save recommendation",
-        true,
-      );
+      reportError(err, "Failed to save recommendation");
     } finally {
       setIsBusy(false);
     }
@@ -236,10 +399,7 @@ export function PrudentActionsPanel({
       onToast("Milestone added");
       await onRefresh();
     } catch (err: unknown) {
-      onToast(
-        err instanceof Error ? err.message : "Failed to add milestone",
-        true,
-      );
+      reportError(err, "Failed to add milestone");
     } finally {
       setIsBusy(false);
     }
@@ -250,465 +410,880 @@ export function PrudentActionsPanel({
     (r) => r.status === "VERIFIED_PUBLISHED",
   );
 
-  const renderTabIcon = (id: OperationsTabId) => {
-    if (id === "reports") {
-      return <FilePlus2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />;
-    }
-    if (id === "repayments") {
-      return <Banknote className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />;
-    }
-    if (id === "milestones") {
-      return <Flag className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />;
-    }
-    return <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />;
-  };
-
   return (
-    <div className="space-y-4 rounded-xl border border-border-hairline bg-card p-4 shadow-card sm:p-5">
-      <div className="flex flex-col gap-3 border-b border-border-hairline pb-4 lg:flex-row lg:items-center lg:justify-between">
-        <h2 className="text-base font-bold text-on-surface">
-          Prudent Operations
-        </h2>
-
-        <div
-          role="tablist"
-          aria-label="Operations sections"
-          className="flex gap-1 overflow-x-auto rounded-lg border border-border-hairline bg-surface-low p-1"
-        >
-          {OPERATIONS_TABS.map((tab) => {
-            const isActive = activeTab === tab.id;
-            const suffix =
-              tab.id === "reports" && draftReports.length > 0
-                ? ` (${draftReports.length})`
-                : "";
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => setActiveTab(tab.id)}
-                className={`inline-flex min-h-[38px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                  isActive
-                    ? "border border-border-hairline bg-card text-on-surface shadow-2xs"
-                    : "border border-transparent text-on-surface-variant hover:text-on-surface"
-                }`}
-              >
-                {renderTabIcon(tab.id)}
-                <span>
-                  {tab.label}
-                  {suffix}
-                </span>
-              </button>
-            );
-          })}
-        </div>
+    <div className="bg-transparent">
+      <div
+        role="tablist"
+        aria-label="Operations sections"
+        className="flex items-end overflow-x-auto border-b border-tertiary"
+      >
+        {OPERATIONS_TABS.map((tab, index) => {
+          const isActive = activeTab === tab.id;
+          const suffix =
+            tab.id === "reports" && draftReports.length > 0
+              ? ` (${draftReports.length})`
+              : "";
+          const isFirst = index === 0;
+          const isLast = index === OPERATIONS_TABS.length - 1;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setActiveTab(tab.id)}
+              className={`relative inline-flex min-h-[42px] shrink-0 items-center whitespace-nowrap px-5 py-2.5 text-sm transition-colors cursor-pointer ${
+                isActive
+                  ? "z-10 -mb-px rounded-t-md border-b border-card bg-card font-semibold text-tertiary"
+                  : `bg-surface-high/75 font-normal text-on-surface-variant hover:text-on-surface ${
+                      isFirst ? "rounded-tl-md" : ""
+                    } ${isLast ? "rounded-tr-md" : ""}`
+              }`}
+            >
+              <span>
+                {tab.label}
+                {suffix}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
-      {activeTab === "reports" ? (
-        <div className="space-y-4">
-          {draftReports.length > 0 ? (
-            <div className="space-y-3 rounded-lg border border-border-hairline bg-surface-low p-4">
-              <p className="text-xs font-bold text-on-surface">
-                Pending Draft Reports ({draftReports.length})
-              </p>
-              {draftReports.map((draft) => (
-                <div
-                  key={draft.id}
-                  className="flex flex-col gap-3 rounded-md border border-border-hairline bg-card p-3 sm:flex-row sm:items-center sm:justify-between"
-                >
-                  <div>
-                    <p className="text-xs font-bold text-on-surface">
-                      {draft.title}
-                    </p>
-                    <p className="text-[11px] text-on-surface-variant">
-                      Draft volume: {draft.verifiedVolumeMt} MT •{" "}
-                      {draft.evidenceFiles.length} evidence file(s)
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <label className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md border border-border-hairline bg-card px-3 py-1.5 text-xs font-semibold text-on-surface hover:bg-surface-low cursor-pointer">
-                      <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>
-                        {isUploading ? "Uploading..." : "Attach Evidence"}
-                      </span>
-                      <input
-                        type="file"
-                        className="sr-only"
-                        disabled={isUploading}
-                        onChange={(e) =>
-                          handleUploadEvidence(
-                            draft.id,
-                            e.target.files?.[0],
-                            "INSPECTION_REPORT",
-                          )
+      <div className="rounded-b-lg border-x border-b border-border-hairline bg-card p-5 shadow-card sm:p-6">
+        {activeTab === "reports" ? (
+          <div className="space-y-4">
+            {draftReports.length > 0 ? (
+              <div className="space-y-3 rounded-lg border border-border-hairline bg-surface-low p-4">
+                <p className="text-xs font-bold text-on-surface">
+                  Pending Draft Reports ({draftReports.length})
+                </p>
+                {draftReports.map((draft) => {
+                  const isAtLimit =
+                    draft.evidenceFiles.length >= MAX_EVIDENCE_FILES_PER_REPORT;
+                  return (
+                    <div
+                      key={draft.id}
+                      className="relative flex flex-col gap-3 rounded-md border border-border-hairline bg-card p-3.5 sm:flex-row sm:items-start sm:justify-between"
+                    >
+                      <button
+                        type="button"
+                        disabled={isBusy || isUploading}
+                        onClick={() =>
+                          setDraftToDelete({ id: draft.id, title: draft.title })
                         }
-                      />
-                    </label>
+                        title={`Delete draft ${draft.title}`}
+                        aria-label={`Delete draft ${draft.title}`}
+                        className="absolute -top-2.5 -right-2.5 z-20 inline-flex h-6 w-6 items-center justify-center rounded-full border border-status-coral-border bg-card text-status-coral-text shadow-xs transition-colors hover:bg-status-coral-bg disabled:opacity-40 cursor-pointer"
+                      >
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                      <div className="min-w-0 flex-1">
+                        {editingDraftId === draft.id ? (
+                          <form
+                            onSubmit={handleSaveDraftEdit}
+                            className="space-y-2.5"
+                          >
+                            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                              <div>
+                                <label
+                                  htmlFor={`edit-draft-title-${draft.id}`}
+                                  className="block text-[11px] font-semibold text-on-surface-variant"
+                                >
+                                  Report Title
+                                </label>
+                                <input
+                                  id={`edit-draft-title-${draft.id}`}
+                                  type="text"
+                                  required
+                                  minLength={3}
+                                  maxLength={160}
+                                  disabled={isBusy}
+                                  value={editDraftTitle}
+                                  onChange={(e) =>
+                                    setEditDraftTitle(e.target.value)
+                                  }
+                                  className="mt-1 w-full rounded-md border border-border-hairline bg-surface-low px-2.5 py-1.5 text-xs text-on-surface"
+                                />
+                              </div>
+                              <div>
+                                <label
+                                  htmlFor={`edit-draft-mt-${draft.id}`}
+                                  className="block text-[11px] font-semibold text-on-surface-variant"
+                                >
+                                  Verified Volume (MT)
+                                </label>
+                                <input
+                                  id={`edit-draft-mt-${draft.id}`}
+                                  type="number"
+                                  step="0.01"
+                                  min="0"
+                                  required
+                                  disabled={isBusy}
+                                  value={editDraftVolumeMt}
+                                  onChange={(e) =>
+                                    setEditDraftVolumeMt(e.target.value)
+                                  }
+                                  className="mt-1 w-full rounded-md border border-border-hairline bg-surface-low px-2.5 py-1.5 font-mono text-xs text-on-surface"
+                                />
+                              </div>
+                            </div>
+                            <div>
+                              <label
+                                htmlFor={`edit-draft-obs-${draft.id}`}
+                                className="block text-[11px] font-semibold text-on-surface-variant"
+                              >
+                                Observations &amp; Findings
+                              </label>
+                              <textarea
+                                id={`edit-draft-obs-${draft.id}`}
+                                rows={2}
+                                required
+                                minLength={5}
+                                maxLength={3000}
+                                disabled={isBusy}
+                                value={editDraftObs}
+                                onChange={(e) =>
+                                  setEditDraftObs(e.target.value)
+                                }
+                                className="mt-1 w-full rounded-md border border-border-hairline bg-surface-low px-2.5 py-1.5 text-xs text-on-surface"
+                              />
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="submit"
+                                disabled={isBusy}
+                                className="inline-flex min-h-[34px] items-center justify-center rounded-md bg-primary px-3 py-1 text-xs font-semibold text-white hover:bg-primary-hover disabled:opacity-50 cursor-pointer"
+                              >
+                                {isBusy ? "Saving..." : "Save Changes"}
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isBusy}
+                                onClick={() => setEditingDraftId(null)}
+                                className="inline-flex min-h-[34px] items-center justify-center rounded-md border border-border-hairline bg-card px-3 py-1 text-xs font-semibold text-on-surface hover:bg-surface-low disabled:opacity-50 cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          </form>
+                        ) : (
+                          <>
+                            <p className="text-xs font-bold text-on-surface">
+                              {draft.title}
+                            </p>
+                            <p className="mt-0.5 text-[11px] text-on-surface-variant">
+                              Draft volume: {draft.verifiedVolumeMt} MT ·{" "}
+                              {draft.evidenceFiles.length}/
+                              {MAX_EVIDENCE_FILES_PER_REPORT} evidence attached
+                            </p>
+                          </>
+                        )}
+                        {draft.evidenceFiles.length > 0 ? (
+                          <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
+                            {draft.evidenceFiles.map((file) => (
+                              <div
+                                key={file.id}
+                                className="flex min-w-0 items-center justify-between gap-1 rounded border border-border-hairline bg-surface-low px-2 py-0.5 text-[11px] text-on-surface-variant"
+                              >
+                                <span
+                                  title={file.fileName}
+                                  className="min-w-0 truncate"
+                                >
+                                  {file.fileName}
+                                </span>
+                                <button
+                                  type="button"
+                                  disabled={isUploading || isBusy}
+                                  onClick={() =>
+                                    void handleDeleteEvidence(
+                                      draft.id,
+                                      file.id,
+                                      file.fileName,
+                                    )
+                                  }
+                                  title={`Delete ${file.fileName}`}
+                                  aria-label={`Delete ${file.fileName}`}
+                                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-status-coral-text hover:bg-status-coral-bg disabled:opacity-40 cursor-pointer"
+                                >
+                                  <Trash2
+                                    className="h-3 w-3"
+                                    aria-hidden="true"
+                                  />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        ) : null}
+                      </div>
+                      <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap">
+                        <button
+                          type="button"
+                          disabled={isBusy || isUploading}
+                          onClick={() => {
+                            if (editingDraftId === draft.id) {
+                              setEditingDraftId(null);
+                            } else {
+                              setEditingDraftId(draft.id);
+                              setEditDraftTitle(draft.title);
+                              setEditDraftVolumeMt(
+                                String(draft.verifiedVolumeMt),
+                              );
+                              setEditDraftObs(draft.observations);
+                            }
+                          }}
+                          title={`Edit draft ${draft.title}`}
+                          aria-label={`Edit draft ${draft.title}`}
+                          className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-md border border-border-hairline bg-card text-on-surface hover:bg-surface-low disabled:opacity-50 cursor-pointer"
+                        >
+                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                        <label
+                          className={`inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-md border border-border-hairline bg-card px-3 py-1.5 text-xs font-semibold text-on-surface ${
+                            isUploading || isAtLimit
+                              ? "cursor-not-allowed opacity-50"
+                              : "hover:bg-surface-low cursor-pointer"
+                          }`}
+                        >
+                          <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>
+                            {isUploading
+                              ? "Uploading..."
+                              : isAtLimit
+                                ? "Max 4 Attached"
+                                : "Attach Evidence"}
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*,.pdf,.xlsx,.xls,.csv"
+                            multiple
+                            className="sr-only"
+                            disabled={isUploading || isAtLimit}
+                            onChange={(e) => {
+                              void handleUploadEvidence(
+                                draft.id,
+                                e.target.files,
+                                draft.evidenceFiles.length,
+                                "INSPECTION_REPORT",
+                              );
+                              e.target.value = "";
+                            }}
+                          />
+                        </label>
+                        <button
+                          type="button"
+                          disabled={isBusy || isUploading}
+                          onClick={() => handlePublishReport(draft.id)}
+                          className="inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-hover disabled:opacity-50 cursor-pointer"
+                        >
+                          <CheckCircle2
+                            className="h-3.5 w-3.5"
+                            aria-hidden="true"
+                          />
+                          <span>Verify & Publish</span>
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : null}
+
+            <div
+              className={`grid grid-cols-1 gap-4 ${
+                hasPublishedReports ? "lg:grid-cols-2" : ""
+              }`}
+            >
+              <form
+                onSubmit={handleCreateDraft}
+                className="relative space-y-3 rounded-lg border border-border-hairline p-4"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-on-surface">
+                    <FilePlus2
+                      className="h-4 w-4 text-primary"
+                      aria-hidden="true"
+                    />
+                    <span>New Monitoring Report (Draft)</span>
+                  </div>
+
+                  <div className="relative shrink-0">
                     <button
                       type="button"
-                      disabled={isBusy || isUploading}
-                      onClick={() => handlePublishReport(draft.id)}
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-hover disabled:opacity-50 cursor-pointer"
+                      onClick={() => setShowDraftTip((prev) => !prev)}
+                      onMouseEnter={() => setShowDraftTip(true)}
+                      onMouseLeave={() => setShowDraftTip(false)}
+                      aria-expanded={showDraftTip}
+                      aria-label="Why save as draft first?"
+                      className="inline-flex items-center gap-1 rounded-md bg-amber-500 px-2 py-1 text-[11px] font-bold text-white shadow-card transition-colors hover:bg-amber-600 cursor-pointer"
                     >
-                      <CheckCircle2
-                        className="h-3.5 w-3.5"
-                        aria-hidden="true"
-                      />
-                      <span>Verify & Publish</span>
+                      <HelpCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Why Draft?</span>
                     </button>
+
+                    {showDraftTip ? (
+                      <div
+                        role="tooltip"
+                        className="absolute top-full right-0 z-30 mt-2 w-72 rounded-lg border border-amber-300 bg-card p-3.5 text-[11px] leading-relaxed text-on-surface shadow-hero sm:w-80"
+                      >
+                        <p className="font-bold text-amber-700">
+                          Why save as Draft before publishing?
+                        </p>
+                        <ul className="mt-1.5 list-disc space-y-1 pl-4 text-on-surface-variant">
+                          <li>
+                            <strong className="text-on-surface">
+                              Attach evidence safely:
+                            </strong>{" "}
+                            Saving as draft creates the report record so your
+                            weighbridge slips, photos, or PDFs link directly to
+                            it.
+                          </li>
+                          <li>
+                            <strong className="text-on-surface">
+                              Review before alerts &amp; exposure:
+                            </strong>{" "}
+                            Drafts stay private to Prudent and don&apos;t update
+                            verified tonnage or trigger shortfall alerts until
+                            you click <em>Verify &amp; Publish</em>.
+                          </li>
+                          <li>
+                            <strong className="text-on-surface">
+                              Edit freely before locking:
+                            </strong>{" "}
+                            You can edit or delete a draft anytime; once
+                            published, changes require a formal Amendment.
+                          </li>
+                          <li>
+                            <strong className="text-on-surface">
+                              Version tags (v1, v2, …):
+                            </strong>{" "}
+                            Every new report starts at <code>v1</code>; amending
+                            a published report increments the version and keeps
+                            an audit snapshot.
+                          </li>
+                        </ul>
+                      </div>
+                    ) : null}
                   </div>
                 </div>
-              ))}
-            </div>
-          ) : null}
-
-          <div
-            className={`grid grid-cols-1 gap-4 ${
-              hasPublishedReports ? "lg:grid-cols-2" : ""
-            }`}
-          >
-            <form
-              onSubmit={handleCreateDraft}
-              className="space-y-3 rounded-lg border border-border-hairline p-4"
-            >
-              <div className="flex items-center gap-1.5 text-xs font-bold text-on-surface">
-                <FilePlus2
-                  className="h-4 w-4 text-primary"
-                  aria-hidden="true"
-                />
-                <span>New Monitoring Report (Draft)</span>
-              </div>
-              <div>
-                <label
-                  htmlFor="rep-title"
-                  className="block text-[11px] font-semibold text-on-surface-variant"
-                >
-                  Report Title
-                </label>
-                <input
-                  id="rep-title"
-                  required
-                  value={reportTitle}
-                  onChange={(e) => setReportTitle(e.target.value)}
-                  placeholder="Site Inspection & Weighbridge Audit"
-                  className="mt-1 w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2 text-xs text-on-surface"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="rep-mt"
-                  className="block text-[11px] font-semibold text-on-surface-variant"
-                >
-                  Verified Actual Procurement (MT)
-                </label>
-                <input
-                  id="rep-mt"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  required
-                  value={verifiedMt}
-                  onChange={(e) => setVerifiedMt(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2 text-xs text-on-surface"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="rep-obs"
-                  className="block text-[11px] font-semibold text-on-surface-variant"
-                >
-                  Observations & Findings
-                </label>
-                <textarea
-                  id="rep-obs"
-                  required
-                  rows={2}
-                  value={reportObs}
-                  onChange={(e) => setReportObs(e.target.value)}
-                  className="mt-1 w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2 text-xs text-on-surface"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={isBusy}
-                className="inline-flex min-h-[40px] items-center justify-center rounded-md bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-primary-hover disabled:opacity-50 cursor-pointer"
-              >
-                Save Draft Report
-              </button>
-            </form>
-
-            {hasPublishedReports ? (
-              <form
-                onSubmit={handleAmendReport}
-                className="space-y-3 rounded-lg border border-border-hairline p-4"
-              >
-                <p className="text-xs font-bold text-on-surface">
-                  Amend Published Report (Creates Audit Snapshot)
-                </p>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <select
-                    aria-label="Select published report"
-                    required
-                    value={amendReportId}
-                    onChange={(e) => setAmendReportId(e.target.value)}
-                    className="rounded-md border border-border-hairline bg-surface-low py-2 pl-3 pr-9 text-xs text-on-surface sm:col-span-2"
+                <div>
+                  <label
+                    htmlFor="rep-title"
+                    className="block text-[11px] font-semibold text-on-surface-variant"
                   >
-                    <option value="">Select published report...</option>
-                    {detail.reports
-                      .filter((r) => r.status === "VERIFIED_PUBLISHED")
-                      .map((r) => (
-                        <option key={r.id} value={r.id}>
-                          {r.title} (v{r.version})
-                        </option>
-                      ))}
-                  </select>
+                    Report Title
+                  </label>
                   <input
-                    aria-label="Updated verified volume (MT)"
+                    id="rep-title"
+                    required
+                    value={reportTitle}
+                    onChange={(e) => setReportTitle(e.target.value)}
+                    placeholder="Site Inspection & Weighbridge Audit"
+                    className="mt-1 w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2 text-xs text-on-surface"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="rep-mt"
+                    className="block text-[11px] font-semibold text-on-surface-variant"
+                  >
+                    Verified Actual Procurement (MT)
+                  </label>
+                  <input
+                    id="rep-mt"
                     type="number"
                     step="0.01"
                     min="0"
-                    value={amendVolumeMt}
-                    onChange={(e) => setAmendVolumeMt(e.target.value)}
-                    placeholder="New Volume (MT, optional)"
-                    className="rounded-md border border-border-hairline bg-surface-low px-3 py-2 text-xs text-on-surface"
+                    required
+                    value={verifiedMt}
+                    onChange={(e) => setVerifiedMt(e.target.value)}
+                    className="mt-1 w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2 text-xs text-on-surface"
                   />
                 </div>
-                <input
-                  aria-label="Summary of changes"
-                  required
-                  value={amendSummary}
-                  onChange={(e) => setAmendSummary(e.target.value)}
-                  placeholder="Reason for amendment..."
-                  className="w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2 text-xs text-on-surface"
-                />
+                <div>
+                  <label
+                    htmlFor="rep-obs"
+                    className="block text-[11px] font-semibold text-on-surface-variant"
+                  >
+                    Observations & Findings
+                  </label>
+                  <textarea
+                    id="rep-obs"
+                    required
+                    rows={2}
+                    value={reportObs}
+                    onChange={(e) => setReportObs(e.target.value)}
+                    className="mt-1 w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2 text-xs text-on-surface"
+                  />
+                </div>
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="block text-[11px] font-semibold text-on-surface-variant">
+                      Evidence Files (optional, max{" "}
+                      {MAX_EVIDENCE_FILES_PER_REPORT})
+                    </span>
+                    <label
+                      className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-md border border-border-hairline bg-surface-low px-2.5 py-1 text-[11px] font-semibold text-on-surface ${
+                        isBusy ||
+                        draftFiles.length >= MAX_EVIDENCE_FILES_PER_REPORT
+                          ? "cursor-not-allowed opacity-50"
+                          : "hover:bg-surface-high cursor-pointer"
+                      }`}
+                    >
+                      <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>
+                        {draftFiles.length >= MAX_EVIDENCE_FILES_PER_REPORT
+                          ? "Max 4 Selected"
+                          : "Attach Evidence"}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*,.pdf,.xlsx,.xls,.csv"
+                        multiple
+                        className="sr-only"
+                        disabled={
+                          isBusy ||
+                          draftFiles.length >= MAX_EVIDENCE_FILES_PER_REPORT
+                        }
+                        onChange={(e) => {
+                          handleSelectDraftFiles(e.target.files);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                  </div>
+
+                  {draftFiles.length > 0 ? (
+                    <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                      {draftFiles.map((file, idx) => (
+                        <div
+                          key={`${file.name}-${file.size}-${idx}`}
+                          className="flex min-w-0 items-center justify-between gap-1 rounded border border-border-hairline bg-surface-low px-2 py-1 text-[11px] text-on-surface-variant"
+                        >
+                          <span title={file.name} className="min-w-0 truncate">
+                            {file.name}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() =>
+                              setDraftFiles((prev) =>
+                                prev.filter((_, i) => i !== idx),
+                              )
+                            }
+                            aria-label={`Remove ${file.name}`}
+                            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-status-coral-text hover:bg-status-coral-bg disabled:opacity-40 cursor-pointer"
+                          >
+                            <Trash2 className="h-3 w-3" aria-hidden="true" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+
                 <button
                   type="submit"
                   disabled={isBusy}
-                  className="inline-flex min-h-[40px] items-center justify-center rounded-md border border-border-hairline bg-card px-4 py-2 text-xs font-semibold text-on-surface hover:bg-surface-low disabled:opacity-50 cursor-pointer"
+                  className="inline-flex min-h-[40px] items-center justify-center rounded-md bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-primary-hover disabled:opacity-50 cursor-pointer"
                 >
-                  Amend Published Report
+                  {isBusy ? "Saving Draft..." : "Save as Draft"}
                 </button>
               </form>
-            ) : null}
-          </div>
-        </div>
-      ) : null}
 
-      {activeTab === "repayments" ? (
-        <form
-          onSubmit={handleRecordRepayment}
-          className="space-y-3 rounded-lg border border-border-hairline p-4"
-        >
-          <p className="text-xs font-bold text-on-surface">
-            Record Principal Repayment
-          </p>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label
-                htmlFor="repay-amt"
-                className="block text-[11px] font-semibold text-on-surface-variant"
-              >
-                Amount (₦)
-              </label>
-              <input
-                id="repay-amt"
-                type="number"
-                min="1"
-                required
-                value={repayAmount}
-                onChange={(e) => setRepayAmount(e.target.value)}
-                className="mt-1 w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2 text-xs text-on-surface"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="repay-ref"
-                className="block text-[11px] font-semibold text-on-surface-variant"
-              >
-                Reference
-              </label>
-              <input
-                id="repay-ref"
-                required
-                value={repayRef}
-                onChange={(e) => setRepayRef(e.target.value)}
-                placeholder="REP-2026-003"
-                className="mt-1 w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2 text-xs text-on-surface"
-              />
-            </div>
-          </div>
-          <button
-            type="submit"
-            disabled={isBusy}
-            className="inline-flex min-h-[40px] items-center justify-center rounded-md bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-primary-hover disabled:opacity-50 cursor-pointer"
-          >
-            Record Repayment
-          </button>
-        </form>
-      ) : null}
-
-      {activeTab === "milestones" ? (
-        <div
-          className={`grid grid-cols-1 gap-4 ${
-            detail.milestones.length > 0 ? "lg:grid-cols-2" : ""
-          }`}
-        >
-          <form
-            onSubmit={handleAddMilestone}
-            className="space-y-3 rounded-lg border border-border-hairline p-4"
-          >
-            <p className="text-xs font-bold text-on-surface">Add Milestone</p>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <input
-                aria-label="Milestone title"
-                required
-                value={milestoneTitle}
-                onChange={(e) => setMilestoneTitle(e.target.value)}
-                placeholder="Milestone title"
-                className="w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2 text-xs text-on-surface"
-              />
-              <input
-                aria-label="Milestone target date"
-                type="date"
-                required
-                value={milestoneDate}
-                onChange={(e) => setMilestoneDate(e.target.value)}
-                className="w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2 text-xs text-on-surface"
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={isBusy}
-              className="inline-flex min-h-[40px] items-center justify-center rounded-md border border-border-hairline bg-card px-4 py-2 text-xs font-semibold text-on-surface hover:bg-surface-low disabled:opacity-50 cursor-pointer"
-            >
-              Add Milestone
-            </button>
-          </form>
-
-          {detail.milestones.length > 0 ? (
-            <div className="space-y-2 rounded-lg border border-border-hairline p-4">
-              <p className="text-xs font-bold text-on-surface">
-                Update Milestone Status
-              </p>
-              {detail.milestones.map((m) => (
-                <div
-                  key={m.id}
-                  className="flex items-center justify-between gap-2 text-xs"
+              {hasPublishedReports ? (
+                <form
+                  onSubmit={handleAmendReport}
+                  className="space-y-3 rounded-lg border border-border-hairline p-4"
                 >
-                  <span className="truncate text-on-surface-variant">
-                    {m.title}
-                  </span>
-                  <select
-                    aria-label={`Status for ${m.title}`}
+                  <p className="text-xs font-bold text-on-surface">
+                    Amend Published Report (Creates Audit Snapshot)
+                  </p>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <select
+                      aria-label="Select published report"
+                      required
+                      value={amendReportId}
+                      onChange={(e) => setAmendReportId(e.target.value)}
+                      className="rounded-md border border-border-hairline bg-surface-low py-2 pl-3 pr-9 text-xs text-on-surface sm:col-span-2"
+                    >
+                      <option value="">Select published report...</option>
+                      {detail.reports
+                        .filter((r) => r.status === "VERIFIED_PUBLISHED")
+                        .map((r) => (
+                          <option key={r.id} value={r.id}>
+                            {r.title} (v{r.version})
+                          </option>
+                        ))}
+                    </select>
+                    <input
+                      aria-label="Updated verified volume (MT)"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      value={amendVolumeMt}
+                      onChange={(e) => setAmendVolumeMt(e.target.value)}
+                      placeholder="New Volume (MT, optional)"
+                      className="rounded-md border border-border-hairline bg-surface-low px-3 py-2 text-xs text-on-surface"
+                    />
+                  </div>
+                  <input
+                    aria-label="Summary of changes"
+                    required
+                    value={amendSummary}
+                    onChange={(e) => setAmendSummary(e.target.value)}
+                    placeholder="Reason for amendment..."
+                    className="w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2 text-xs text-on-surface"
+                  />
+                  <button
+                    type="submit"
                     disabled={isBusy}
-                    value={m.status}
-                    onChange={(e) =>
-                      handleMilestoneStatusChange(
-                        m.id,
-                        e.target.value as MilestoneStatus,
-                      )
-                    }
-                    className="shrink-0 rounded-md border border-border-hairline bg-surface-low py-1.5 pl-2.5 pr-9 text-xs text-on-surface"
+                    className="inline-flex min-h-[40px] items-center justify-center rounded-md border border-border-hairline bg-card px-4 py-2 text-xs font-semibold text-on-surface hover:bg-surface-low disabled:opacity-50 cursor-pointer"
                   >
-                    <option value="PENDING">PENDING</option>
-                    <option value="IN_PROGRESS">IN PROGRESS</option>
-                    <option value="COMPLETED">COMPLETED</option>
-                    <option value="DELAYED">DELAYED</option>
-                  </select>
-                </div>
-              ))}
+                    Amend Published Report
+                  </button>
+                </form>
+              ) : null}
             </div>
-          ) : null}
-        </div>
-      ) : null}
+          </div>
+        ) : null}
 
-      {activeTab === "risk" ? (
-        <div
-          className={`grid grid-cols-1 gap-4 ${
-            detail.riskAlerts.length > 0 ? "lg:grid-cols-2" : ""
-          }`}
-        >
+        {activeTab === "repayments" ? (
           <form
-            onSubmit={handleAddRecommendation}
+            onSubmit={handleRecordRepayment}
             className="space-y-3 rounded-lg border border-border-hairline p-4"
           >
             <p className="text-xs font-bold text-on-surface">
-              Publish Mitigation Recommendation
+              Record Principal Repayment
             </p>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <input
-                aria-label="Recommendation title"
-                required
-                value={recTitle}
-                onChange={(e) => setRecTitle(e.target.value)}
-                placeholder="Recommendation title"
-                className="rounded-md border border-border-hairline bg-surface-low px-3 py-2 text-xs text-on-surface sm:col-span-2"
-              />
-              <select
-                aria-label="Target audience"
-                value={recAudience}
-                onChange={(e) =>
-                  setRecAudience(e.target.value as RecommendationAudience)
-                }
-                className="rounded-md border border-border-hairline bg-surface-low py-2 pl-3 pr-9 text-xs text-on-surface"
-              >
-                <option value="BOTH">Investor & Investee</option>
-                <option value="INVESTOR">Investor Only</option>
-                <option value="INVESTEE">Investee Only</option>
-              </select>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="repay-amt"
+                  className="block text-[11px] font-semibold text-on-surface-variant"
+                >
+                  Amount (₦)
+                </label>
+                <input
+                  id="repay-amt"
+                  type="number"
+                  min="1"
+                  required
+                  value={repayAmount}
+                  onChange={(e) => setRepayAmount(e.target.value)}
+                  className="mt-1 w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2 text-xs text-on-surface"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="repay-ref"
+                  className="block text-[11px] font-semibold text-on-surface-variant"
+                >
+                  Reference
+                </label>
+                <input
+                  id="repay-ref"
+                  required
+                  value={repayRef}
+                  onChange={(e) => setRepayRef(e.target.value)}
+                  placeholder="REP-2026-003"
+                  className="mt-1 w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2 text-xs text-on-surface"
+                />
+              </div>
             </div>
-            <textarea
-              aria-label="Mitigation action"
-              required
-              rows={2}
-              value={recAction}
-              onChange={(e) => setRecAction(e.target.value)}
-              placeholder="Describe mitigation steps..."
-              className="w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2 text-xs text-on-surface"
-            />
             <button
               type="submit"
               disabled={isBusy}
               className="inline-flex min-h-[40px] items-center justify-center rounded-md bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-primary-hover disabled:opacity-50 cursor-pointer"
             >
-              Publish Recommendation
+              Record Repayment
             </button>
           </form>
+        ) : null}
 
-          {detail.riskAlerts.length > 0 ? (
-            <div className="space-y-2 rounded-lg border border-border-hairline p-4">
-              <p className="text-xs font-bold text-on-surface">
-                Update Risk Alert Status
-              </p>
-              {detail.riskAlerts.map((a) => (
-                <div
-                  key={a.id}
-                  className="flex items-center justify-between gap-2 text-xs"
-                >
-                  <span className="truncate text-on-surface-variant">
-                    {a.title}
-                  </span>
-                  <select
-                    aria-label={`Alert status for ${a.title}`}
-                    disabled={isBusy}
-                    value={a.status}
-                    onChange={(e) =>
-                      handleAlertStatusChange(
-                        a.id,
-                        e.target.value as AlertStatus,
-                      )
-                    }
-                    className="shrink-0 rounded-md border border-border-hairline bg-surface-low py-1.5 pl-2.5 pr-9 text-xs text-on-surface"
+        {activeTab === "milestones" ? (
+          <div
+            className={`grid grid-cols-1 gap-4 ${
+              detail.milestones.length > 0 ? "lg:grid-cols-2" : ""
+            }`}
+          >
+            <form
+              onSubmit={handleAddMilestone}
+              className="space-y-3 rounded-lg border border-border-hairline p-4"
+            >
+              <p className="text-xs font-bold text-on-surface">Add Milestone</p>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <input
+                  aria-label="Milestone title"
+                  required
+                  value={milestoneTitle}
+                  onChange={(e) => setMilestoneTitle(e.target.value)}
+                  placeholder="Milestone title"
+                  className="w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2 text-xs text-on-surface"
+                />
+                <input
+                  aria-label="Milestone target date"
+                  type="date"
+                  required
+                  value={milestoneDate}
+                  onChange={(e) => setMilestoneDate(e.target.value)}
+                  className="w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2 text-xs text-on-surface"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={isBusy}
+                className="inline-flex min-h-[40px] items-center justify-center rounded-md border border-border-hairline bg-card px-4 py-2 text-xs font-semibold text-on-surface hover:bg-surface-low disabled:opacity-50 cursor-pointer"
+              >
+                Add Milestone
+              </button>
+            </form>
+
+            {detail.milestones.length > 0 ? (
+              <div className="space-y-2 rounded-lg border border-border-hairline p-4">
+                <p className="text-xs font-bold text-on-surface">
+                  Update Milestone Status
+                </p>
+                {detail.milestones.map((m) => (
+                  <div
+                    key={m.id}
+                    className="flex items-center justify-between gap-2 text-xs"
                   >
-                    <option value="OPEN">OPEN</option>
-                    <option value="ACKNOWLEDGED">ACKNOWLEDGED</option>
-                    <option value="RESOLVED">RESOLVED</option>
-                  </select>
-                </div>
-              ))}
+                    <span className="truncate text-on-surface-variant">
+                      {m.title}
+                    </span>
+                    <select
+                      aria-label={`Status for ${m.title}`}
+                      disabled={isBusy}
+                      value={m.status}
+                      onChange={(e) => {
+                        const nextStatus = e.target.value as MilestoneStatus;
+                        if (nextStatus === m.status) return;
+                        setPendingStatusChange({
+                          kind: "MILESTONE",
+                          id: m.id,
+                          title: m.title,
+                          fromStatus: m.status,
+                          toStatus: nextStatus,
+                        });
+                      }}
+                      className="shrink-0 rounded-md border border-border-hairline bg-surface-low py-1.5 pl-2.5 pr-9 text-xs text-on-surface"
+                    >
+                      <option value="PENDING">PENDING</option>
+                      <option value="IN_PROGRESS">IN PROGRESS</option>
+                      <option value="COMPLETED">COMPLETED</option>
+                      <option value="DELAYED">DELAYED</option>
+                    </select>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
+        {activeTab === "risk" ? (
+          <div
+            className={`grid grid-cols-1 gap-4 ${
+              detail.riskAlerts.length > 0 ? "lg:grid-cols-2" : ""
+            }`}
+          >
+            <form
+              onSubmit={handleAddRecommendation}
+              className="space-y-3 rounded-lg border border-border-hairline p-4"
+            >
+              <p className="text-xs font-bold text-on-surface">
+                Publish Mitigation Recommendation
+              </p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <input
+                  aria-label="Recommendation title"
+                  required
+                  value={recTitle}
+                  onChange={(e) => setRecTitle(e.target.value)}
+                  placeholder="Recommendation title"
+                  className="rounded-md border border-border-hairline bg-surface-low px-3 py-2 text-xs text-on-surface sm:col-span-2"
+                />
+                <select
+                  aria-label="Target audience"
+                  value={recAudience}
+                  onChange={(e) =>
+                    setRecAudience(e.target.value as RecommendationAudience)
+                  }
+                  className="rounded-md border border-border-hairline bg-surface-low py-2 pl-3 pr-9 text-xs text-on-surface"
+                >
+                  <option value="BOTH">Investor & Investee</option>
+                  <option value="INVESTOR">Investor Only</option>
+                  <option value="INVESTEE">Investee Only</option>
+                </select>
+              </div>
+              <textarea
+                aria-label="Mitigation action"
+                required
+                rows={2}
+                value={recAction}
+                onChange={(e) => setRecAction(e.target.value)}
+                placeholder="Describe mitigation steps..."
+                className="w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2 text-xs text-on-surface"
+              />
+              <button
+                type="submit"
+                disabled={isBusy}
+                className="inline-flex min-h-[40px] items-center justify-center rounded-md bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-primary-hover disabled:opacity-50 cursor-pointer"
+              >
+                Publish Recommendation
+              </button>
+            </form>
+
+            {detail.riskAlerts.length > 0 ? (
+              <div className="space-y-2 rounded-lg border border-border-hairline p-4">
+                <p className="text-xs font-bold text-on-surface">
+                  Update Risk Alert Status
+                </p>
+                {detail.riskAlerts.map((a) => (
+                  <div
+                    key={a.id}
+                    className="flex items-center justify-between gap-2 text-xs"
+                  >
+                    <span className="truncate text-on-surface-variant">
+                      {a.title}
+                    </span>
+                    <select
+                      aria-label={`Alert status for ${a.title}`}
+                      disabled={isBusy}
+                      value={a.status}
+                      onChange={(e) => {
+                        const nextStatus = e.target.value as AlertStatus;
+                        if (nextStatus === a.status) return;
+                        setPendingStatusChange({
+                          kind: "ALERT",
+                          id: a.id,
+                          title: a.title,
+                          fromStatus: a.status,
+                          toStatus: nextStatus,
+                        });
+                      }}
+                      className="shrink-0 rounded-md border border-border-hairline bg-surface-low py-1.5 pl-2.5 pr-9 text-xs text-on-surface"
+                    >
+                      <option value="OPEN">OPEN</option>
+                      <option value="ACKNOWLEDGED">ACKNOWLEDGED</option>
+                      <option value="RESOLVED">RESOLVED</option>
+                    </select>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+
+      {pendingStatusChange ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/40 p-4">
+          <dialog
+            open
+            aria-labelledby="confirm-status-title"
+            className="static m-0 w-full max-w-md rounded-lg border border-border-hairline bg-card p-6 shadow-hero"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <h3
+                id="confirm-status-title"
+                className="text-base font-bold text-on-surface"
+              >
+                Confirm Status Change
+              </h3>
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => setPendingStatusChange(null)}
+                aria-label="Close modal"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-outline hover:bg-surface-low cursor-pointer"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
             </div>
-          ) : null}
+            <p className="mt-2 text-xs leading-relaxed text-on-surface-variant">
+              Change status for{" "}
+              <strong className="text-on-surface">
+                {pendingStatusChange.title}
+              </strong>{" "}
+              from{" "}
+              <strong className="text-on-surface">
+                {pendingStatusChange.fromStatus.replace(/_/g, " ")}
+              </strong>{" "}
+              to{" "}
+              <strong className="text-on-surface">
+                {pendingStatusChange.toStatus.replace(/_/g, " ")}
+              </strong>
+              ?
+            </p>
+            <div className="mt-5 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => setPendingStatusChange(null)}
+                className="inline-flex min-h-[38px] items-center justify-center rounded-md border border-border-hairline bg-card px-4 py-1.5 text-xs font-semibold text-on-surface hover:bg-surface-low disabled:opacity-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => void handleConfirmStatusChange()}
+                className="inline-flex min-h-[38px] items-center justify-center rounded-md bg-primary px-4 py-1.5 text-xs font-semibold text-white hover:bg-primary-hover disabled:opacity-50 cursor-pointer"
+              >
+                {isBusy ? "Updating..." : "Confirm Change"}
+              </button>
+            </div>
+          </dialog>
+        </div>
+      ) : null}
+
+      {draftToDelete ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/40 p-4">
+          <dialog
+            open
+            aria-labelledby="delete-draft-title"
+            className="static m-0 w-full max-w-md rounded-lg border border-border-hairline bg-card p-6 shadow-hero"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <h3
+                id="delete-draft-title"
+                className="text-base font-bold text-on-surface"
+              >
+                Delete Draft Report
+              </h3>
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => setDraftToDelete(null)}
+                aria-label="Close modal"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-outline hover:bg-surface-low cursor-pointer"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-on-surface-variant">
+              Are you sure you want to delete{" "}
+              <strong className="text-on-surface">{draftToDelete.title}</strong>{" "}
+              and any attached draft evidence? This cannot be undone.
+            </p>
+            <div className="mt-5 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => setDraftToDelete(null)}
+                className="inline-flex min-h-[38px] items-center justify-center rounded-md border border-border-hairline bg-card px-4 py-1.5 text-xs font-semibold text-on-surface hover:bg-surface-low disabled:opacity-50 cursor-pointer"
+              >
+                Keep Draft
+              </button>
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={() => void handleDeleteDraft()}
+                className="inline-flex min-h-[38px] items-center justify-center rounded-md bg-status-coral-text px-4 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
+              >
+                {isBusy ? "Deleting..." : "Confirm Delete"}
+              </button>
+            </div>
+          </dialog>
         </div>
       ) : null}
     </div>

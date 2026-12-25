@@ -16,6 +16,7 @@ export const ROLE_ROUTES: Record<UserRole, string> = {
 export const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
 export const MAX_VIDEO_SIZE_BYTES = 50 * 1024 * 1024;
 export const MAX_BATCH_FILES = 20;
+export const MAX_EVIDENCE_FILES_PER_REPORT = 4;
 
 export const SIDEBAR_FEATURE_IMAGE_URL =
   "https://pub-d89922cb03b54e33ae779d915f49c77f.r2.dev/test/prudent-monitoring/brand/7479bb22a7516bb7bbcda5525bf7c7ef.jpg";
@@ -31,6 +32,7 @@ export const QUERY_KEYS = {
   ADMIN_INVESTORS: "admin-investors",
   ADMIN_AUDIT_LOGS: "admin-audit-logs",
   REGISTER_TRANSACTIONS: "register-transactions",
+  OPERATIONS_REGISTER: "operations-register",
   AUDIT_TRAIL_PAGE: "audit-trail-page",
 } as const;
 
@@ -45,6 +47,7 @@ export const PORTAL_NAV_ITEMS: Record<
       href: "/prudent/transactions",
       icon: "transactions",
     },
+    { label: "Operations", href: "/prudent/operations", icon: "operations" },
     { label: "Audit Trail", href: "/prudent/audit-trail", icon: "audit" },
     { label: "Settings", href: "/settings", icon: "settings" },
   ],
@@ -55,6 +58,7 @@ export const PORTAL_NAV_ITEMS: Record<
       href: "/investor/transactions",
       icon: "transactions",
     },
+    { label: "Operations", href: "/investor/operations", icon: "operations" },
     { label: "Settings", href: "/settings", icon: "settings" },
   ],
   INVESTEE: [
@@ -64,6 +68,7 @@ export const PORTAL_NAV_ITEMS: Record<
       href: "/investee/transactions",
       icon: "transactions",
     },
+    { label: "Operations", href: "/investee/operations", icon: "operations" },
     { label: "Settings", href: "/settings", icon: "settings" },
   ],
 };

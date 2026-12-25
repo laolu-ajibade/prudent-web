@@ -1,4 +1,5 @@
 import { QueryProvider } from "@/components/shared/query-provider";
+import { ToastProvider } from "@/components/shared/toast-provider";
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono, Montserrat, Poppins } from "next/font/google";
 import type { ReactNode } from "react";
@@ -81,7 +82,9 @@ export default function RootLayout({
         suppressHydrationWarning
         className="min-h-dvh bg-surface font-sans text-on-surface antialiased"
       >
-        <QueryProvider>{children}</QueryProvider>
+        <ToastProvider>
+          <QueryProvider>{children}</QueryProvider>
+        </ToastProvider>
       </body>
     </html>
   );
