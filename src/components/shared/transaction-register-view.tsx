@@ -163,7 +163,7 @@ export function TransactionRegisterView({
         }}
       />
 
-      <div className="flex items-center justify-between rounded-xl border border-border-hairline bg-card px-4 py-3 text-xs shadow-card">
+      <div className="flex flex-col gap-2 rounded-xl border border-border-hairline bg-card px-4 py-3 text-xs shadow-card sm:flex-row sm:items-center sm:justify-between">
         <span className="text-on-surface-variant">
           Page {page} of {totalPages} ({totalCount} total records,{" "}
           {REGISTER_PAGE_SIZE} per page)

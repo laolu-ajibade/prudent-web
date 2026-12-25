@@ -205,7 +205,7 @@ export function PortalShell({
         </div>
       ) : null}
 
-      <div className="lg:pl-60">
+      <div className="min-w-0 lg:pl-60">
         <header className="sticky top-0 z-20 border-b border-border-hairline bg-card">
           <div className="mx-auto flex w-full max-w-[1360px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-8">
             <div className="flex min-w-0 items-center gap-3">

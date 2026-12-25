@@ -338,7 +338,7 @@ export function OperationsRegisterView({
               <ArrowUpDown className="h-4 w-4" aria-hidden="true" />
             </button>
 
-            <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
+            <div className="relative min-w-0 flex-1 basis-[180px] sm:max-w-xs">
               <Search
                 className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-outline"
                 aria-hidden="true"
@@ -366,7 +366,7 @@ export function OperationsRegisterView({
                 setTransactionFilter(e.target.value);
                 setPage(1);
               }}
-              className="h-9 rounded-md border border-border-hairline bg-surface-low py-1.5 pl-3 pr-8 text-xs text-on-surface"
+              className="h-9 w-full min-w-0 max-w-full rounded-md border border-border-hairline bg-surface-low py-1.5 pl-3 pr-8 text-xs text-on-surface sm:w-auto sm:max-w-[240px]"
             >
               <option value="">All Transactions</option>
               {transactions.map((txn) => (
@@ -383,7 +383,7 @@ export function OperationsRegisterView({
                 setTypeFilter(e.target.value as OperationType | "");
                 setPage(1);
               }}
-              className="h-9 rounded-md border border-border-hairline bg-surface-low py-1.5 pl-3 pr-8 text-xs text-on-surface"
+              className="h-9 w-full min-w-0 max-w-full rounded-md border border-border-hairline bg-surface-low py-1.5 pl-3 pr-8 text-xs text-on-surface sm:w-auto"
             >
               <option value="">All Types</option>
               <option value="REPORT">Reports</option>
@@ -414,77 +414,145 @@ export function OperationsRegisterView({
             No operations recorded for the current filter.
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-xs">
-              <thead>
-                <tr className="border-b border-border-hairline bg-surface-low text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
-                  <th className="px-4 py-3 whitespace-nowrap">Date</th>
-                  <th className="px-4 py-3 whitespace-nowrap">Transaction</th>
-                  <th className="px-4 py-3 whitespace-nowrap">Type</th>
-                  <th className="px-4 py-3">Operation</th>
-                  <th className="px-4 py-3 whitespace-nowrap">Status</th>
-                  <th className="px-4 py-3 text-right whitespace-nowrap">
-                    Action
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border-hairline">
-                {items.map((item) => (
-                  <tr
-                    key={`${item.type}-${item.id}`}
-                    className="transition-colors hover:bg-surface-low/60"
-                  >
-                    <td className="px-4 py-3 font-mono text-[11px] text-on-surface-variant whitespace-nowrap">
-                      {formatDateShort(item.occurredAt)}
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <Link
-                        href={`${detailBaseHref}/${item.transactionId}`}
-                        className="font-mono font-semibold text-primary hover:underline"
-                      >
-                        {item.transactionReference}
-                      </Link>
-                      <p className="max-w-[180px] truncate text-[11px] text-on-surface-variant">
-                        {item.investeeName} · {item.commodity}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
-                      <span className="font-medium text-on-surface">
+          <>
+            <div className="divide-y divide-border-hairline md:hidden">
+              {items.map((item) => (
+                <div key={`mobile-${item.type}-${item.id}`} className="p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <Link
+                          href={`${detailBaseHref}/${item.transactionId}`}
+                          className="font-mono text-xs font-semibold text-primary hover:underline"
+                        >
+                          {item.transactionReference}
+                        </Link>
+                        <span className="font-mono text-[11px] text-on-surface-variant">
+                          {formatDateShort(item.occurredAt)}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 truncate text-[11px] text-on-surface-variant">
+                        {item.investeeName} · {item.commodity} ·{" "}
                         {TYPE_LABELS[item.type]}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <p className="font-semibold text-on-surface">
-                        {item.title}
                       </p>
-                      <p className="max-w-md truncate text-[11px] text-on-surface-variant">
-                        {item.type === "REPAYMENT" &&
-                        item.amountNgn !== undefined
-                          ? `${formatCurrency(item.amountNgn)} — ${item.summary}`
-                          : item.summary}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap">
+                    </div>
+                    <div className="shrink-0">
                       <StatusBadge
                         status={item.severity ?? item.status}
                         variant="inline"
                       />
-                    </td>
-                    <td className="px-4 py-3 text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => setViewingItem(item)}
-                        className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-border-hairline bg-card px-2.5 py-1 text-xs font-semibold text-on-surface transition-colors hover:border-outline hover:bg-surface-low cursor-pointer"
-                      >
-                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>View</span>
-                      </button>
-                    </td>
+                    </div>
+                  </div>
+
+                  <p className="mt-2 text-xs font-semibold text-on-surface">
+                    {item.title}
+                  </p>
+                  <p className="mt-0.5 line-clamp-2 text-[11px] text-on-surface-variant">
+                    {item.type === "REPAYMENT" && item.amountNgn !== undefined
+                      ? `${formatCurrency(item.amountNgn)} — ${item.summary}`
+                      : item.summary}
+                  </p>
+
+                  <div className="mt-3 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setViewingItem(item)}
+                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-border-hairline bg-card px-3 py-1.5 text-xs font-semibold text-on-surface transition-colors hover:border-outline hover:bg-surface-low cursor-pointer"
+                    >
+                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>View</span>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[780px] table-fixed border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-border-hairline bg-surface-low text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
+                    <th className="w-[108px] px-3 py-3 lg:px-4 whitespace-nowrap">
+                      Date
+                    </th>
+                    <th className="w-[175px] px-3 py-3 lg:px-4 xl:w-[210px] whitespace-nowrap">
+                      Transaction
+                    </th>
+                    <th className="w-[96px] px-3 py-3 lg:px-4 whitespace-nowrap">
+                      Type
+                    </th>
+                    <th className="px-3 py-3 lg:px-4">Operation</th>
+                    <th className="w-[156px] px-3 py-3 lg:px-4 whitespace-nowrap">
+                      Status
+                    </th>
+                    <th className="w-[92px] px-3 py-3 text-right lg:px-4 whitespace-nowrap">
+                      Action
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-border-hairline">
+                  {items.map((item) => (
+                    <tr
+                      key={`${item.type}-${item.id}`}
+                      className="transition-colors hover:bg-surface-low/60"
+                    >
+                      <td className="px-3 py-3 font-mono text-[11px] text-on-surface-variant lg:px-4 whitespace-nowrap">
+                        {formatDateShort(item.occurredAt)}
+                      </td>
+                      <td className="px-3 py-3 lg:px-4">
+                        <Link
+                          href={`${detailBaseHref}/${item.transactionId}`}
+                          className="block truncate font-mono font-semibold text-primary hover:underline"
+                        >
+                          {item.transactionReference}
+                        </Link>
+                        <p
+                          title={`${item.investeeName} · ${item.commodity}`}
+                          className="truncate text-[11px] text-on-surface-variant"
+                        >
+                          {item.investeeName} · {item.commodity}
+                        </p>
+                      </td>
+                      <td className="px-3 py-3 lg:px-4 whitespace-nowrap">
+                        <span className="font-medium text-on-surface">
+                          {TYPE_LABELS[item.type]}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3 lg:px-4">
+                        <p
+                          title={item.title}
+                          className="truncate font-semibold text-on-surface"
+                        >
+                          {item.title}
+                        </p>
+                        <p className="truncate text-[11px] text-on-surface-variant">
+                          {item.type === "REPAYMENT" &&
+                          item.amountNgn !== undefined
+                            ? `${formatCurrency(item.amountNgn)} — ${item.summary}`
+                            : item.summary}
+                        </p>
+                      </td>
+                      <td className="px-3 py-3 lg:px-4 whitespace-nowrap">
+                        <StatusBadge
+                          status={item.severity ?? item.status}
+                          variant="inline"
+                        />
+                      </td>
+                      <td className="px-3 py-3 text-right lg:px-4 whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => setViewingItem(item)}
+                          className="inline-flex min-h-[32px] items-center gap-1 rounded-md border border-border-hairline bg-card px-2.5 py-1 text-xs font-semibold text-on-surface transition-colors hover:border-outline hover:bg-surface-low cursor-pointer"
+                        >
+                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>View</span>
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
 
         {totalCount > 0 ? (
