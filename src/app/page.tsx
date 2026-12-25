@@ -10,7 +10,6 @@ import {
   CheckCircle2,
   FileCheck2,
   ShieldCheck,
-  TrendingUp,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -95,92 +94,156 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="relative lg:col-span-6">
-            <div className="overflow-hidden rounded-2xl border-2 border-on-surface bg-card shadow-[6px_6px_0_0_var(--color-on-surface)]">
-              <div className="flex items-center justify-between gap-2 border-b border-on-surface bg-primary px-4 py-3 text-white sm:px-5 sm:py-3.5">
+          <div className="lg:col-span-6">
+            <div className="overflow-hidden rounded-lg border border-white/10 bg-primary text-white shadow-hero">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-primary-hover/60 px-4 py-3 sm:px-5">
                 <div className="min-w-0">
-                  <p className="font-mono text-[11px] text-tertiary-container">
-                    LIVE PORTFOLIO TELEMETRY
-                  </p>
-                  <p className="text-sm font-bold">
-                    Zenith Agro Capital — Investor Overview
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-semibold text-white">
+                      Zenith Agro Capital
+                    </p>
+                    <span className="font-mono text-[11px] text-slate-400">
+                      INV-A
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-400">
+                    Portfolio Oversight · 2 Active Facilities
                   </p>
                 </div>
-                <span className="shrink-0 rounded-md bg-tertiary-container px-2.5 py-1 font-mono text-[11px] font-bold text-tertiary">
-                  VERIFIED
-                </span>
+                <div className="flex items-center gap-1.5 text-[11px] font-medium text-tertiary-container">
+                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Verified Ledger</span>
+                </div>
               </div>
 
-              <div className="space-y-4 p-4 sm:p-5">
-                <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-                  <div className="min-w-0 rounded-lg border border-border-hairline bg-surface-low p-3 sm:p-3.5">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant sm:text-[11px]">
-                      Outstanding
+              <div className="grid grid-cols-1 divide-y divide-white/10 border-b border-white/10 sm:grid-cols-12 sm:divide-x sm:divide-y-0">
+                <div className="px-4 py-4 sm:col-span-7 sm:px-5">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <p className="text-[11px] font-medium text-slate-400">
+                      Outstanding Exposure
                     </p>
-                    <p className="mt-1 font-sans text-[15px] font-bold tracking-tight text-on-surface tabular-nums sm:text-2xl">
-                      ₦130,000,000
+                    <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+                      13.3% repaid
+                    </span>
+                  </div>
+                  <p className="mt-1 font-sans text-2xl font-bold tracking-tight text-white tabular-nums">
+                    ₦130,000,000
+                  </p>
+                  <div
+                    className="mt-2.5 h-1.5 w-full overflow-hidden rounded-sm bg-white/10"
+                    aria-hidden="true"
+                  >
+                    <div className="h-full w-[13.3%] bg-tertiary-container" />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 divide-x divide-white/10 sm:col-span-5 sm:grid-cols-1 sm:divide-x-0 sm:divide-y">
+                  <div className="px-4 py-2.5 sm:px-4">
+                    <p className="text-[11px] text-slate-400">
+                      Capital Deployed
+                    </p>
+                    <p className="mt-0.5 font-sans text-sm font-bold text-white tabular-nums">
+                      ₦150,000,000
                     </p>
                   </div>
-                  <div className="min-w-0 rounded-lg border border-border-hairline bg-surface-low p-3 sm:p-3.5">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant sm:text-[11px]">
+                  <div className="px-4 py-2.5 sm:px-4">
+                    <p className="text-[11px] text-slate-400">
                       Principal Repaid
                     </p>
-                    <p className="mt-1 font-sans text-[15px] font-bold tracking-tight text-secondary tabular-nums sm:text-2xl">
+                    <p className="mt-0.5 font-sans text-sm font-bold text-tertiary-container tabular-nums">
                       ₦20,000,000
                     </p>
                   </div>
                 </div>
+              </div>
 
-                <div className="rounded-lg border border-status-coral-border bg-status-coral-bg p-3.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <AlertTriangle
-                        className="h-4 w-4 shrink-0 text-status-coral-text"
-                        aria-hidden="true"
-                      />
-                      <span className="text-xs font-bold text-on-surface">
-                        TXN-2026-001 • Alpha Commodities (Sesame)
-                      </span>
+              <div className="grid grid-cols-12 items-center border-b border-white/10 bg-primary-hover/40 px-4 py-2 text-[11px] font-medium text-slate-400 sm:px-5">
+                <div className="col-span-6">Facility</div>
+                <div className="col-span-3 text-right">Procurement</div>
+                <div className="col-span-3 text-right">Exposure</div>
+              </div>
+
+              <div className="divide-y divide-white/10">
+                <div className="border-l-2 border-l-rose-400 px-4 py-3.5 sm:px-5">
+                  <div className="grid grid-cols-12 items-start gap-2">
+                    <div className="col-span-6 min-w-0">
+                      <p className="truncate text-xs font-semibold text-white">
+                        Alpha Commodities
+                      </p>
+                      <p className="mt-0.5 font-mono text-[11px] text-slate-400">
+                        TXN-2026-001 · Sesame
+                      </p>
                     </div>
-                    <span className="shrink-0 font-mono text-xs font-bold text-status-coral-text tabular-nums">
-                      -20.0%
+                    <div className="col-span-3 text-right">
+                      <p className="font-mono text-xs font-semibold text-white tabular-nums">
+                        80 / 100 MT
+                      </p>
+                      <p className="mt-0.5 font-mono text-[11px] font-semibold text-rose-400 tabular-nums">
+                        -20.0%
+                      </p>
+                    </div>
+                    <div className="col-span-3 text-right">
+                      <p className="font-sans text-xs font-bold text-white tabular-nums">
+                        ₦80,000,000
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-rose-400">
+                        At Risk
+                      </p>
+                    </div>
+                  </div>
+                  <div className="mt-2 flex items-center gap-1.5 text-[11px] text-rose-400">
+                    <AlertTriangle
+                      className="h-3.5 w-3.5 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      Shortfall exceeds 10% threshold · Field Report v1
+                      published
                     </span>
                   </div>
-                  <p className="mt-1 text-[11px] text-on-surface-variant">
-                    Verified 80 MT vs 100 MT expected — exceeds 10% alert
-                    threshold.
-                  </p>
                 </div>
 
-                <div className="space-y-2 border-t border-border-hairline pt-3">
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-medium text-on-surface">
-                      TXN-2026-002 • Horizon Trading (Soybeans)
-                    </span>
-                    <span className="shrink-0 whitespace-nowrap font-mono font-bold text-status-mint-text tabular-nums">
-                      108 / 110 MT
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-medium text-on-surface">
-                      TXN-2026-003 • Meridian Minerals (Lithium)
-                    </span>
-                    <span className="shrink-0 whitespace-nowrap font-mono font-bold text-status-mint-text tabular-nums">
-                      12 / 12 MT
-                    </span>
+                <div className="px-4 py-3.5 sm:px-5">
+                  <div className="grid grid-cols-12 items-start gap-2">
+                    <div className="col-span-6 min-w-0">
+                      <p className="truncate text-xs font-semibold text-white">
+                        Horizon Trading
+                      </p>
+                      <p className="mt-0.5 font-mono text-[11px] text-slate-400">
+                        TXN-2026-002 · Soybeans
+                      </p>
+                    </div>
+                    <div className="col-span-3 text-right">
+                      <p className="font-mono text-xs font-semibold text-white tabular-nums">
+                        108 / 110 MT
+                      </p>
+                      <p className="mt-0.5 font-mono text-[11px] font-semibold text-tertiary-container tabular-nums">
+                        98.2%
+                      </p>
+                    </div>
+                    <div className="col-span-3 text-right">
+                      <p className="font-sans text-xs font-bold text-white tabular-nums">
+                        ₦50,000,000
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-tertiary-container">
+                        On Track
+                      </p>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
 
-            <div className="mt-4 inline-flex items-center gap-2.5 rounded-xl border-2 border-on-surface bg-tertiary-container px-4 py-2.5 shadow-[4px_4px_0_0_var(--color-on-surface)] sm:absolute sm:-right-3 sm:-bottom-5 sm:mt-0">
-              <TrendingUp
-                className="h-4 w-4 text-tertiary"
-                aria-hidden="true"
-              />
-              <span className="text-xs font-bold text-tertiary tabular-nums">
-                Estimated Margin +21.9% • Benchmark Synced
-              </span>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-primary-hover/60 px-4 py-2.5 text-[11px] text-slate-400 sm:px-5">
+                <span>
+                  Est. Portfolio Margin:{" "}
+                  <strong className="font-semibold text-tertiary-container tabular-nums">
+                    +21.9%
+                  </strong>
+                </span>
+                <span className="font-mono">
+                  1 Open Alert · Benchmarks Synced
+                </span>
+              </div>
             </div>
           </div>
         </div>
