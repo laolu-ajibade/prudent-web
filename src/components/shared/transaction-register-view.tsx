@@ -1,6 +1,6 @@
 "use client";
 
-import { ROLE_ROUTES } from "@/constants";
+import { QUERY_KEYS, ROLE_ROUTES } from "@/constants";
 import {
   clearAuthSession,
   getStoredRefreshToken,
@@ -8,11 +8,12 @@ import {
   getStoredUser,
 } from "@/services/api/client";
 import { prudentService } from "@/services/api/prudent.service";
-import type {
-  AuthUser,
-  TransactionRegisterViewProps,
-  TransactionSummary,
-} from "@/types";
+import type { AuthUser, TransactionRegisterViewProps } from "@/types";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -21,20 +22,22 @@ import { PortalShell } from "./portal-shell";
 import { TransactionsTable } from "./transactions-table";
 
 const REGISTER_PAGE_SIZE = 50;
+const SEARCH_DEBOUNCE_MS = 250;
 
 export function TransactionRegisterView({
   expectedRole,
   title,
   showInvestor = true,
   showInvestee = true,
+  showProcurement = false,
+  showReference = false,
 }: TransactionRegisterViewProps) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [transactions, setTransactions] = useState<TransactionSummary[]>([]);
-  const [totalCount, setTotalCount] = useState(0);
   const [page, setPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [isExporting, setIsExporting] = useState(false);
   const [toast, setToast] = useState<{
     message: string;
@@ -45,19 +48,6 @@ export function TransactionRegisterView({
     setToast({ message, isError });
     setTimeout(() => setToast(null), 4000);
   }, []);
-
-  const fetchRegisterPage = useCallback(
-    async (targetPage: number, query: string) => {
-      const data = await prudentService.getTransactions({
-        page: targetPage,
-        limit: REGISTER_PAGE_SIZE,
-        search: query,
-      });
-      setTransactions(data.transactions);
-      setTotalCount(data.totalCount ?? data.transactions.length);
-    },
-    [],
-  );
 
   useEffect(() => {
     const token = getStoredToken();
@@ -71,24 +61,43 @@ export function TransactionRegisterView({
       return;
     }
     setUser(storedUser);
-
-    fetchRegisterPage(1, "")
-      .catch(() => {
-        clearAuthSession();
-        router.replace("/login");
-      })
-      .finally(() => setIsLoading(false));
-  }, [expectedRole, fetchRegisterPage, router]);
+  }, [expectedRole, router]);
 
   useEffect(() => {
-    if (!user) return;
-    void fetchRegisterPage(page, searchQuery).catch((err: unknown) =>
-      showToast(
-        err instanceof Error ? err.message : "Failed to load register",
-        true,
-      ),
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+    }, SEARCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
+
+  const registerQuery = useQuery({
+    queryKey: [
+      QUERY_KEYS.REGISTER_TRANSACTIONS,
+      expectedRole,
+      page,
+      debouncedSearch,
+    ],
+    queryFn: () =>
+      prudentService.getTransactions({
+        page,
+        limit: REGISTER_PAGE_SIZE,
+        search: debouncedSearch,
+      }),
+    enabled: Boolean(user),
+    placeholderData: keepPreviousData,
+  });
+
+  useEffect(() => {
+    if (!registerQuery.isError) return;
+    const err = registerQuery.error;
+    showToast(
+      err instanceof Error ? err.message : "Failed to load register",
+      true,
     );
-  }, [fetchRegisterPage, page, searchQuery, showToast, user]);
+  }, [registerQuery.error, registerQuery.isError, showToast]);
+
+  const transactions = registerQuery.data?.transactions ?? [];
+  const totalCount = registerQuery.data?.totalCount ?? transactions.length;
 
   const handleExportExcel = async (search: string) => {
     setIsExporting(true);
@@ -109,12 +118,13 @@ export function TransactionRegisterView({
     const refreshToken = getStoredRefreshToken();
     void prudentService.logout(refreshToken).catch(() => {});
     clearAuthSession();
+    queryClient.clear();
     router.replace("/login");
   };
 
   const totalPages = Math.max(1, Math.ceil(totalCount / REGISTER_PAGE_SIZE));
 
-  if (isLoading || !user) {
+  if (!user || registerQuery.isPending) {
     return (
       <PortalLoadingState
         variant="register"
@@ -136,8 +146,8 @@ export function TransactionRegisterView({
         detailBaseHref={`${ROLE_ROUTES[expectedRole]}/transactions`}
         showInvestor={showInvestor}
         showInvestee={showInvestee}
-        showProcurement
-        showReference
+        showProcurement={showProcurement}
+        showReference={showReference}
         searchQuery={searchQuery}
         onSearchChange={(q) => {
           setSearchQuery(q);
@@ -145,9 +155,11 @@ export function TransactionRegisterView({
         }}
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
-        onRefresh={() => {
+        onRefresh={async () => {
           setPage(1);
-          return fetchRegisterPage(1, "");
+          await queryClient.invalidateQueries({
+            queryKey: [QUERY_KEYS.REGISTER_TRANSACTIONS, expectedRole],
+          });
         }}
       />
 

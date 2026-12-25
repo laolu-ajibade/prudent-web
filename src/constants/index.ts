@@ -30,6 +30,8 @@ export const QUERY_KEYS = {
   ADMIN_INVESTEES: "admin-investees",
   ADMIN_INVESTORS: "admin-investors",
   ADMIN_AUDIT_LOGS: "admin-audit-logs",
+  REGISTER_TRANSACTIONS: "register-transactions",
+  AUDIT_TRAIL_PAGE: "audit-trail-page",
 } as const;
 
 export const PORTAL_NAV_ITEMS: Record<

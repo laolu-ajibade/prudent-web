@@ -3,7 +3,7 @@
 import { AuditTrailTable } from "@/components/shared/audit-trail-table";
 import { PortalLoadingState } from "@/components/shared/portal-loading-state";
 import { PortalShell } from "@/components/shared/portal-shell";
-import { ROLE_ROUTES } from "@/constants";
+import { QUERY_KEYS, ROLE_ROUTES } from "@/constants";
 import {
   clearAuthSession,
   getStoredRefreshToken,
@@ -11,21 +11,26 @@ import {
   getStoredUser,
 } from "@/services/api/client";
 import { prudentService } from "@/services/api/prudent.service";
-import type { AuditLogItem, AuthUser } from "@/types";
+import type { AuthUser } from "@/types";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
 const AUDIT_PAGE_SIZE = 50;
+const SEARCH_DEBOUNCE_MS = 250;
 
 export default function PrudentAuditTrailPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [logs, setLogs] = useState<AuditLogItem[]>([]);
-  const [totalCount, setTotalCount] = useState(0);
   const [page, setPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [isExporting, setIsExporting] = useState(false);
   const [toast, setToast] = useState<{
     message: string;
@@ -36,19 +41,6 @@ export default function PrudentAuditTrailPage() {
     setToast({ message, isError });
     setTimeout(() => setToast(null), 4000);
   }, []);
-
-  const fetchAuditPage = useCallback(
-    async (targetPage: number, query: string) => {
-      const data = await prudentService.listAuditLogsPage({
-        page: targetPage,
-        limit: AUDIT_PAGE_SIZE,
-        search: query,
-      });
-      setLogs(data.logs);
-      setTotalCount(data.totalCount);
-    },
-    [],
-  );
 
   useEffect(() => {
     const token = getStoredToken();
@@ -62,24 +54,38 @@ export default function PrudentAuditTrailPage() {
       return;
     }
     setUser(storedUser);
-
-    fetchAuditPage(1, "")
-      .catch(() => {
-        clearAuthSession();
-        router.replace("/login");
-      })
-      .finally(() => setIsLoading(false));
-  }, [fetchAuditPage, router]);
+  }, [router]);
 
   useEffect(() => {
-    if (!user) return;
-    void fetchAuditPage(page, searchQuery).catch((err: unknown) =>
-      showToast(
-        err instanceof Error ? err.message : "Failed to load audit trail",
-        true,
-      ),
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(searchQuery);
+    }, SEARCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
+
+  const auditQuery = useQuery({
+    queryKey: [QUERY_KEYS.AUDIT_TRAIL_PAGE, page, debouncedSearch],
+    queryFn: () =>
+      prudentService.listAuditLogsPage({
+        page,
+        limit: AUDIT_PAGE_SIZE,
+        search: debouncedSearch,
+      }),
+    enabled: Boolean(user),
+    placeholderData: keepPreviousData,
+  });
+
+  useEffect(() => {
+    if (!auditQuery.isError) return;
+    const err = auditQuery.error;
+    showToast(
+      err instanceof Error ? err.message : "Failed to load audit trail",
+      true,
     );
-  }, [fetchAuditPage, page, searchQuery, showToast, user]);
+  }, [auditQuery.error, auditQuery.isError, showToast]);
+
+  const logs = auditQuery.data?.logs ?? [];
+  const totalCount = auditQuery.data?.totalCount ?? logs.length;
 
   const handleExportExcel = async (search: string) => {
     setIsExporting(true);
@@ -88,7 +94,7 @@ export default function PrudentAuditTrailPage() {
       showToast("Audit trail exported (.xlsx)");
     } catch (err: unknown) {
       showToast(
-        err instanceof Error ? err.message : "Failed to export Excel",
+        err instanceof Error ? err.message : "Failed to export audit trail",
         true,
       );
     } finally {
@@ -100,12 +106,13 @@ export default function PrudentAuditTrailPage() {
     const refreshToken = getStoredRefreshToken();
     void prudentService.logout(refreshToken).catch(() => {});
     clearAuthSession();
+    queryClient.clear();
     router.replace("/login");
   };
 
   const totalPages = Math.max(1, Math.ceil(totalCount / AUDIT_PAGE_SIZE));
 
-  if (isLoading || !user) {
+  if (!user || auditQuery.isPending) {
     return (
       <PortalLoadingState variant="register" label="Loading audit trail..." />
     );
@@ -128,9 +135,11 @@ export default function PrudentAuditTrailPage() {
           setSearchQuery(q);
           setPage(1);
         }}
-        onRefresh={() => {
+        onRefresh={async () => {
           setPage(1);
-          return fetchAuditPage(1, "");
+          await queryClient.invalidateQueries({
+            queryKey: [QUERY_KEYS.AUDIT_TRAIL_PAGE],
+          });
         }}
       />
 
