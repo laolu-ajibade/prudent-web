@@ -68,10 +68,6 @@ export interface TransactionDetailViewProps {
 export interface AuthSlideItem {
   url: string;
   alt: string;
-  metricLabel: string;
-  metricValue: string;
-  accentLabel: string;
-  accentValue: string;
 }
 
 export interface AuthSplitLayoutProps {
