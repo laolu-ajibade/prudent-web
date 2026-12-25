@@ -9,12 +9,13 @@ import { PortalLoadingState } from "@/components/shared/portal-loading-state";
 import { PortalShell } from "@/components/shared/portal-shell";
 import { PrudentActionsPanel } from "@/components/shared/prudent-actions-panel";
 import { TransactionsTable } from "@/components/shared/transactions-table";
+import { QUERY_KEYS } from "@/constants";
 import { usePortalSession } from "@/hooks/usePortalSession";
 import { prudentService } from "@/services/api/prudent.service";
-import type { AuditLogItem, InvesteeProfile, InvestorProfile } from "@/types";
 import { formatCurrency } from "@/utils/currency";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Building2, Plus } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 
 export default function PrudentPortalPage() {
   const {
@@ -39,12 +40,36 @@ export default function PrudentPortalPage() {
     handleLogout,
   } = usePortalSession("PRUDENT_ADMIN");
 
-  const [investees, setInvestees] = useState<InvesteeProfile[]>([]);
-  const [investors, setInvestors] = useState<InvestorProfile[]>([]);
-  const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>([]);
+  const queryClient = useQueryClient();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isInvesteeModalOpen, setIsInvesteeModalOpen] = useState(false);
   const [isExportingAudit, setIsExportingAudit] = useState(false);
+
+  const auditLogsQuery = useQuery({
+    queryKey: [QUERY_KEYS.ADMIN_AUDIT_LOGS],
+    queryFn: () => prudentService.listAuditLogs(),
+    enabled: Boolean(user),
+    staleTime: 30_000,
+  });
+
+  // Lazy-load investees and investors only when the New Transaction modal opens.
+  const investeesQuery = useQuery({
+    queryKey: [QUERY_KEYS.ADMIN_INVESTEES],
+    queryFn: () => prudentService.listInvestees(),
+    enabled: Boolean(user && isModalOpen),
+    staleTime: 5 * 60_000,
+  });
+
+  const investorsQuery = useQuery({
+    queryKey: [QUERY_KEYS.ADMIN_INVESTORS],
+    queryFn: () => prudentService.listInvestors(),
+    enabled: Boolean(user && isModalOpen),
+    staleTime: 5 * 60_000,
+  });
+
+  const auditLogs = auditLogsQuery.data ?? [];
+  const investees = investeesQuery.data ?? [];
+  const investors = investorsQuery.data ?? [];
 
   const handleExportAuditLogs = async (search: string) => {
     setIsExportingAudit(true);
@@ -61,25 +86,11 @@ export default function PrudentPortalPage() {
     }
   };
 
-  const loadAdminLookups = useCallback(async () => {
-    try {
-      const [invList, instList, logs] = await Promise.all([
-        prudentService.listInvestees(),
-        prudentService.listInvestors(),
-        prudentService.listAuditLogs(),
-      ]);
-      setInvestees(invList);
-      setInvestors(instList);
-      setAuditLogs(logs);
-    } catch {
-      // handled by portal toast if needed
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!user) return;
-    void loadAdminLookups();
-  }, [user, loadAdminLookups]);
+  const refreshAuditLogs = async () => {
+    await queryClient.invalidateQueries({
+      queryKey: [QUERY_KEYS.ADMIN_AUDIT_LOGS],
+    });
+  };
 
   if (isLoading || !user) {
     return (
@@ -166,7 +177,7 @@ export default function PrudentPortalPage() {
         transactions={transactions}
         totalCount={totalCount}
         maxVisibleRows={10}
-        viewAllHref="/prudent/register"
+        viewAllHref="/prudent/transactions"
         detailBaseHref="/prudent/transactions"
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
@@ -195,7 +206,7 @@ export default function PrudentPortalPage() {
         viewAllHref="/prudent/audit-trail"
         onExportExcel={handleExportAuditLogs}
         isExporting={isExportingAudit}
-        onRefresh={loadAdminLookups}
+        onRefresh={refreshAuditLogs}
       />
 
       <CreateTransactionModal
@@ -204,8 +215,7 @@ export default function PrudentPortalPage() {
         investors={investors}
         onClose={() => setIsModalOpen(false)}
         onCreated={async () => {
-          await handleRefreshAll();
-          await loadAdminLookups();
+          await Promise.all([handleRefreshAll(), refreshAuditLogs()]);
         }}
         onToast={showToast}
       />
@@ -213,7 +223,14 @@ export default function PrudentPortalPage() {
       <CreateInvesteeModal
         isOpen={isInvesteeModalOpen}
         onClose={() => setIsInvesteeModalOpen(false)}
-        onCreated={loadAdminLookups}
+        onCreated={async () => {
+          await Promise.all([
+            queryClient.invalidateQueries({
+              queryKey: [QUERY_KEYS.ADMIN_INVESTEES],
+            }),
+            refreshAuditLogs(),
+          ]);
+        }}
         onToast={showToast}
       />
     </PortalShell>

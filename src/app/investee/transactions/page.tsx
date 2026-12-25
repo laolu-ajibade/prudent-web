@@ -1,12 +1,11 @@
 import { TransactionRegisterView } from "@/components/shared/transaction-register-view";
 
-export default function InvestorRegisterPage() {
+export default function InvesteeRegisterPage() {
   return (
     <TransactionRegisterView
-      expectedRole="INVESTOR"
+      expectedRole="INVESTEE"
       title="Transactions"
-      backHref="/investor"
-      showInvestor={false}
+      showInvestee={false}
     />
   );
 }

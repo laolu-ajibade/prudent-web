@@ -113,7 +113,7 @@ export function usePortalSession(expectedRole: UserRole) {
     queryKey: [QUERY_KEYS.MARKET_PRICES],
     queryFn: () => prudentService.getMarketPrices(false),
     enabled: Boolean(user),
-    staleTime: 60_000,
+    staleTime: 5 * 60_000,
   });
 
   const refreshMarketMutation = useMutation({

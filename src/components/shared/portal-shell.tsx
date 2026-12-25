@@ -43,9 +43,8 @@ function renderNavIcon(icon: PortalNavIconKey, isActive: boolean) {
 
 function isNavItemActive(pathname: string, href: string): boolean {
   if (pathname === href) return true;
-  if (href.endsWith("/register")) {
-    const portalBase = href.replace(/\/register$/, "");
-    return pathname.startsWith(`${portalBase}/transactions`);
+  if (href.endsWith("/transactions")) {
+    return pathname.startsWith(`${href}/`);
   }
   return false;
 }

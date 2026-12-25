@@ -13,15 +13,6 @@ export const ROLE_ROUTES: Record<UserRole, string> = {
   INVESTEE: "/investee",
 };
 
-export const CHART_THEME = {
-  primary: "#0F171A",
-  secondary: "#15803D",
-  tertiary: "#81EFD2",
-  grid: "#E2E8F0",
-  textMuted: "#64748B",
-  tooltipBg: "#0F171A",
-} as const;
-
 export const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
 export const MAX_VIDEO_SIZE_BYTES = 50 * 1024 * 1024;
 export const MAX_BATCH_FILES = 20;
@@ -36,6 +27,9 @@ export const QUERY_KEYS = {
   PORTFOLIO: "portal-portfolio",
   TRANSACTION_DETAIL: "portal-transaction-detail",
   MARKET_PRICES: "portal-market-prices",
+  ADMIN_INVESTEES: "admin-investees",
+  ADMIN_INVESTORS: "admin-investors",
+  ADMIN_AUDIT_LOGS: "admin-audit-logs",
 } as const;
 
 export const PORTAL_NAV_ITEMS: Record<
@@ -44,18 +38,30 @@ export const PORTAL_NAV_ITEMS: Record<
 > = {
   PRUDENT_ADMIN: [
     { label: "Overview", href: "/prudent", icon: "overview" },
-    { label: "Transactions", href: "/prudent/register", icon: "transactions" },
+    {
+      label: "Transactions",
+      href: "/prudent/transactions",
+      icon: "transactions",
+    },
     { label: "Audit Trail", href: "/prudent/audit-trail", icon: "audit" },
     { label: "Settings", href: "/settings", icon: "settings" },
   ],
   INVESTOR: [
     { label: "Portfolio", href: "/investor", icon: "overview" },
-    { label: "Transactions", href: "/investor/register", icon: "transactions" },
+    {
+      label: "Transactions",
+      href: "/investor/transactions",
+      icon: "transactions",
+    },
     { label: "Settings", href: "/settings", icon: "settings" },
   ],
   INVESTEE: [
     { label: "Overview", href: "/investee", icon: "overview" },
-    { label: "Transactions", href: "/investee/register", icon: "transactions" },
+    {
+      label: "Transactions",
+      href: "/investee/transactions",
+      icon: "transactions",
+    },
     { label: "Settings", href: "/settings", icon: "settings" },
   ],
 };

@@ -1,11 +1,11 @@
 import { TransactionRegisterView } from "@/components/shared/transaction-register-view";
 
-export default function PrudentRegisterPage() {
+export default function InvestorRegisterPage() {
   return (
     <TransactionRegisterView
-      expectedRole="PRUDENT_ADMIN"
+      expectedRole="INVESTOR"
       title="Transactions"
-      backHref="/prudent"
+      showInvestor={false}
     />
   );
 }

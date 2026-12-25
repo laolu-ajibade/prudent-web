@@ -25,7 +25,6 @@ const REGISTER_PAGE_SIZE = 50;
 export function TransactionRegisterView({
   expectedRole,
   title,
-  backHref,
   showInvestor = true,
   showInvestee = true,
 }: TransactionRegisterViewProps) {

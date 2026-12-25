@@ -75,7 +75,6 @@ export interface AuthSplitLayoutProps {
 export interface TransactionRegisterViewProps {
   expectedRole: AuthUser["role"];
   title: string;
-  backHref: string;
   showInvestor?: boolean;
   showInvestee?: boolean;
   showProcurement?: boolean;

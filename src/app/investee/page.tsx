@@ -100,7 +100,7 @@ export default function InvesteePortalPage() {
         transactions={transactions}
         totalCount={totalCount}
         maxVisibleRows={10}
-        viewAllHref="/investee/register"
+        viewAllHref="/investee/transactions"
         detailBaseHref="/investee/transactions"
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
