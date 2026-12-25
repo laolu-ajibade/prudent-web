@@ -495,23 +495,15 @@ export function OperationsRegisterView({
             </div>
 
             <div className="hidden overflow-x-auto md:block">
-              <table className="w-full table-fixed border-collapse text-left text-xs">
+              <table className="w-full border-collapse text-left text-xs">
                 <thead>
                   <tr className="border-b border-border-hairline bg-surface-low text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
-                    <th className="w-[96px] px-3 py-3 lg:px-4 whitespace-nowrap">
-                      Date
-                    </th>
-                    <th className="w-[150px] px-3 py-3 lg:w-[175px] lg:px-4 xl:w-[210px] whitespace-nowrap">
-                      Transaction
-                    </th>
-                    <th className="w-[84px] px-3 py-3 lg:px-4 whitespace-nowrap">
-                      Type
-                    </th>
-                    <th className="px-3 py-3 lg:px-4">Operation</th>
-                    <th className="w-[146px] px-3 py-3 lg:px-4 whitespace-nowrap">
-                      Status
-                    </th>
-                    <th className="w-[82px] px-3 py-3 text-right lg:px-4 whitespace-nowrap">
+                    <th className="px-4 py-3 whitespace-nowrap">Date</th>
+                    <th className="px-4 py-3 whitespace-nowrap">Transaction</th>
+                    <th className="px-4 py-3 whitespace-nowrap">Type</th>
+                    <th className="px-4 py-3">Operation</th>
+                    <th className="px-4 py-3 whitespace-nowrap">Status</th>
+                    <th className="px-4 py-3 text-right whitespace-nowrap">
                       Action
                     </th>
                   </tr>
@@ -522,10 +514,10 @@ export function OperationsRegisterView({
                       key={`${item.type}-${item.id}`}
                       className="transition-colors hover:bg-surface-low/60"
                     >
-                      <td className="px-3 py-3 font-mono text-[11px] text-on-surface-variant lg:px-4 whitespace-nowrap">
+                      <td className="px-4 py-3 font-mono text-[11px] text-on-surface-variant whitespace-nowrap">
                         {formatDateShort(item.occurredAt)}
                       </td>
-                      <td className="px-3 py-3 lg:px-4">
+                      <td className="px-4 py-3 whitespace-nowrap">
                         <Link
                           href={`${detailBaseHref}/${item.transactionId}`}
                           className="block truncate font-mono font-semibold text-primary hover:underline"
@@ -542,12 +534,12 @@ export function OperationsRegisterView({
                           )}
                         </p>
                       </td>
-                      <td className="px-3 py-3 lg:px-4 whitespace-nowrap">
+                      <td className="px-4 py-3 whitespace-nowrap">
                         <span className="font-medium text-on-surface">
                           {TYPE_LABELS[item.type]}
                         </span>
                       </td>
-                      <td className="px-3 py-3 lg:px-4">
+                      <td className="px-4 py-3">
                         <p
                           title={item.title}
                           className="truncate font-semibold text-on-surface"
@@ -575,13 +567,13 @@ export function OperationsRegisterView({
                           )}
                         </p>
                       </td>
-                      <td className="px-3 py-3 lg:px-4 whitespace-nowrap">
+                      <td className="px-4 py-3 whitespace-nowrap">
                         <StatusBadge
                           status={item.severity ?? item.status}
                           variant="inline"
                         />
                       </td>
-                      <td className="px-3 py-3 text-right lg:px-4 whitespace-nowrap">
+                      <td className="px-4 py-3 text-right whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => setViewingItem(item)}
