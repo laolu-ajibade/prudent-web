@@ -1,4 +1,4 @@
-import { humanizeValidationIssue } from "@/utils/error";
+import { humanizeValidationIssue, toUserFriendlyError } from "@/utils/error";
 import { describe, expect, it } from "vitest";
 
 describe("humanizeValidationIssue", () => {
@@ -23,6 +23,40 @@ describe("humanizeValidationIssue", () => {
     );
     expect(humanizeValidationIssue("title", "Required")).toBe(
       "Title is required.",
+    );
+  });
+});
+
+describe("toUserFriendlyError", () => {
+  it("maps database and connection errors to a friendly message", () => {
+    expect(
+      toUserFriendlyError(
+        new Error("Can't reach database server at aws-1-eu-west-1.pooler.supabase.com"),
+      ),
+    ).toBe(
+      "We're having trouble connecting to our servers right now. Please check your connection and try again.",
+    );
+    expect(
+      toUserFriendlyError(new Error("Connection terminated due to connection timeout")),
+    ).toBe(
+      "We're having trouble connecting to our servers right now. Please check your connection and try again.",
+    );
+  });
+
+  it("hides Prisma stack traces and file paths behind fallback", () => {
+    expect(
+      toUserFriendlyError(
+        new Error(
+          "PrismaClientKnownRequestError in /Users/ajibade/server/src/auth.ts:303",
+        ),
+        "Unable to sign in.",
+      ),
+    ).toBe("Unable to sign in.");
+  });
+
+  it("preserves clean user-facing error messages", () => {
+    expect(toUserFriendlyError(new Error("Invalid email or password."))).toBe(
+      "Invalid email or password.",
     );
   });
 });

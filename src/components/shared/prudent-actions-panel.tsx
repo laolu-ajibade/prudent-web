@@ -1093,7 +1093,7 @@ export function PrudentActionsPanel({
                     required
                     value={amendSummary}
                     onChange={(e) => setAmendSummary(e.target.value)}
-                    placeholder="Reason for amendment... *"
+                    placeholder="Reason for amendment..."
                     className="w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2 text-xs text-on-surface"
                   />
                   <button
@@ -1185,7 +1185,7 @@ export function PrudentActionsPanel({
                   required
                   value={milestoneTitle}
                   onChange={(e) => setMilestoneTitle(e.target.value)}
-                  placeholder="Milestone title *"
+                  placeholder="Milestone title"
                   className="w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2 text-xs text-on-surface"
                 />
                 <input
@@ -1267,7 +1267,7 @@ export function PrudentActionsPanel({
                   required
                   value={recTitle}
                   onChange={(e) => setRecTitle(e.target.value)}
-                  placeholder="Recommendation title *"
+                  placeholder="Recommendation title"
                   className="rounded-md border border-border-hairline bg-surface-low px-3 py-2 text-xs text-on-surface sm:col-span-2"
                 />
                 <select
@@ -1289,7 +1289,7 @@ export function PrudentActionsPanel({
                 rows={2}
                 value={recAction}
                 onChange={(e) => setRecAction(e.target.value)}
-                placeholder="Describe mitigation steps... *"
+                placeholder="Describe mitigation steps..."
                 className="w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2 text-xs text-on-surface"
               />
               <button

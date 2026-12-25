@@ -114,7 +114,7 @@ export default function PrudentPortalPage() {
             className="h-3.5 w-3.5 shrink-0 text-on-surface-variant"
             aria-hidden="true"
           />
-          <span>New Investee</span>
+          <span>New Profile</span>
         </button>
         <button
           type="button"
@@ -214,6 +214,9 @@ export default function PrudentPortalPage() {
           await Promise.all([
             queryClient.invalidateQueries({
               queryKey: [QUERY_KEYS.ADMIN_INVESTEES],
+            }),
+            queryClient.invalidateQueries({
+              queryKey: [QUERY_KEYS.ADMIN_INVESTORS],
             }),
             refreshAuditLogs(),
           ]);

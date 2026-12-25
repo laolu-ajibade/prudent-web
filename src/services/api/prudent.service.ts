@@ -336,6 +336,17 @@ export const prudentService = {
   listInvestors: () =>
     apiRequest<InvestorProfile[]>("/api/v1/profiles/investors"),
 
+  createInvestor: (payload: {
+    name: string;
+    contactEmail: string;
+    code?: string;
+    password?: string;
+  }) =>
+    apiRequest<InvestorProfile>("/api/v1/profiles/investors", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
   listAlerts: () => apiRequest<RiskAlertItem[]>("/api/v1/risks/alerts"),
 
   updateAlertStatus: (alertId: string, status: AlertStatus) =>
