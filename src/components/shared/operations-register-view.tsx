@@ -40,6 +40,13 @@ import { StatusBadge } from "./status-badge";
 
 const OPERATIONS_PAGE_SIZE = 15;
 const SEARCH_DEBOUNCE_MS = 250;
+const MAX_OPERATION_TITLE_LENGTH = 44;
+const MAX_OPERATION_SUMMARY_LENGTH = 16;
+
+function truncateWithEllipsis(text: string, maxLength: number): string {
+  if (text.length <= maxLength) return text;
+  return `${text.slice(0, maxLength).trimEnd()}...`;
+}
 
 const TYPE_LABELS: Record<OperationType, string> = {
   REPORT: "Report",
@@ -416,55 +423,72 @@ export function OperationsRegisterView({
         ) : (
           <>
             <div className="divide-y divide-border-hairline md:hidden">
-              {items.map((item) => (
-                <div key={`mobile-${item.type}-${item.id}`} className="p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                        <Link
-                          href={`${detailBaseHref}/${item.transactionId}`}
-                          className="font-mono text-xs font-semibold text-primary hover:underline"
-                        >
-                          {item.transactionReference}
-                        </Link>
-                        <span className="font-mono text-[11px] text-on-surface-variant">
-                          {formatDateShort(item.occurredAt)}
-                        </span>
+              {items.map((item) => {
+                const summaryText =
+                  item.type === "REPAYMENT" && item.amountNgn !== undefined
+                    ? `${formatCurrency(item.amountNgn)} — ${item.summary}`
+                    : item.summary;
+
+                return (
+                  <div key={`mobile-${item.type}-${item.id}`} className="p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                          <Link
+                            href={`${detailBaseHref}/${item.transactionId}`}
+                            className="font-mono text-xs font-semibold text-primary hover:underline"
+                          >
+                            {item.transactionReference}
+                          </Link>
+                          <span className="font-mono text-[11px] text-on-surface-variant">
+                            {formatDateShort(item.occurredAt)}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 truncate text-[11px] text-on-surface-variant">
+                          {item.investeeName} · {item.commodity} ·{" "}
+                          {TYPE_LABELS[item.type]}
+                        </p>
                       </div>
-                      <p className="mt-0.5 truncate text-[11px] text-on-surface-variant">
-                        {item.investeeName} · {item.commodity} ·{" "}
-                        {TYPE_LABELS[item.type]}
-                      </p>
+                      <div className="shrink-0">
+                        <StatusBadge
+                          status={item.severity ?? item.status}
+                          variant="inline"
+                        />
+                      </div>
                     </div>
-                    <div className="shrink-0">
-                      <StatusBadge
-                        status={item.severity ?? item.status}
-                        variant="inline"
-                      />
-                    </div>
-                  </div>
 
-                  <p className="mt-2 text-xs font-semibold text-on-surface">
-                    {item.title}
-                  </p>
-                  <p className="mt-0.5 line-clamp-2 text-[11px] text-on-surface-variant">
-                    {item.type === "REPAYMENT" && item.amountNgn !== undefined
-                      ? `${formatCurrency(item.amountNgn)} — ${item.summary}`
-                      : item.summary}
-                  </p>
-
-                  <div className="mt-3 flex justify-end">
-                    <button
-                      type="button"
-                      onClick={() => setViewingItem(item)}
-                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-border-hairline bg-card px-3 py-1.5 text-xs font-semibold text-on-surface transition-colors hover:border-outline hover:bg-surface-low cursor-pointer"
+                    <p
+                      title={item.title}
+                      className="mt-2 text-xs font-semibold text-on-surface"
                     >
-                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>View</span>
-                    </button>
+                      {truncateWithEllipsis(
+                        item.title,
+                        MAX_OPERATION_TITLE_LENGTH,
+                      )}
+                    </p>
+                    <p
+                      title={summaryText}
+                      className="mt-0.5 text-[11px] text-on-surface-variant"
+                    >
+                      {truncateWithEllipsis(
+                        summaryText,
+                        MAX_OPERATION_SUMMARY_LENGTH,
+                      )}
+                    </p>
+
+                    <div className="mt-3 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => setViewingItem(item)}
+                        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-md border border-border-hairline bg-card px-3 py-1.5 text-xs font-semibold text-on-surface transition-colors hover:border-outline hover:bg-surface-low cursor-pointer"
+                      >
+                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>View</span>
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             <div className="hidden overflow-x-auto md:block">
@@ -522,13 +546,27 @@ export function OperationsRegisterView({
                           title={item.title}
                           className="truncate font-semibold text-on-surface"
                         >
-                          {item.title}
+                          {truncateWithEllipsis(
+                            item.title,
+                            MAX_OPERATION_TITLE_LENGTH,
+                          )}
                         </p>
-                        <p className="truncate text-[11px] text-on-surface-variant">
-                          {item.type === "REPAYMENT" &&
-                          item.amountNgn !== undefined
-                            ? `${formatCurrency(item.amountNgn)} — ${item.summary}`
-                            : item.summary}
+                        <p
+                          title={
+                            item.type === "REPAYMENT" &&
+                            item.amountNgn !== undefined
+                              ? `${formatCurrency(item.amountNgn)} — ${item.summary}`
+                              : item.summary
+                          }
+                          className="truncate text-[11px] text-on-surface-variant"
+                        >
+                          {truncateWithEllipsis(
+                            item.type === "REPAYMENT" &&
+                              item.amountNgn !== undefined
+                              ? `${formatCurrency(item.amountNgn)} — ${item.summary}`
+                              : item.summary,
+                            MAX_OPERATION_SUMMARY_LENGTH,
+                          )}
                         </p>
                       </td>
                       <td className="px-3 py-3 lg:px-4 whitespace-nowrap">
