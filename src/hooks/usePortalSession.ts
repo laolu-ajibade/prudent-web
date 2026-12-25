@@ -140,12 +140,15 @@ export function usePortalSession(expectedRole: UserRole) {
     [queryClient, refreshMarketMutation],
   );
 
-  // Invalidate both portfolio and active detail queries after mutations so server totals stay authoritative.
+  // Invalidate portfolio, active detail, and operations register queries after mutations so server totals stay authoritative.
   const handleRefreshAll = useCallback(async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.PORTFOLIO] }),
       queryClient.invalidateQueries({
         queryKey: [QUERY_KEYS.TRANSACTION_DETAIL],
+      }),
+      queryClient.invalidateQueries({
+        queryKey: [QUERY_KEYS.OPERATIONS_REGISTER],
       }),
     ]);
   }, [queryClient]);

@@ -36,10 +36,9 @@ export function CreateInvesteeModal({
       await onCreated();
       onClose();
     } catch (err: unknown) {
-      onToast(
-        err instanceof Error ? err.message : "Failed to create investee",
-        true,
-      );
+      const msg =
+        err instanceof Error ? err.message : "Failed to create investee";
+      onToast(msg, true);
     } finally {
       setIsSubmitting(false);
     }

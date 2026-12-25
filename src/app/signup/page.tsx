@@ -2,6 +2,7 @@
 
 import { AuthSplitLayout } from "@/components/shared/auth-split-layout";
 import { PrudentLogo } from "@/components/shared/prudent-logo";
+import { useToast } from "@/components/shared/toast-provider";
 import { ROLE_ROUTES } from "@/constants";
 import { saveAuthSession } from "@/services/api/client";
 import { prudentService } from "@/services/api/prudent.service";
@@ -31,7 +32,7 @@ export default function SignupPage() {
   const [sector, setSector] = useState("Agriculture");
   const [otp, setOtp] = useState("");
   const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { showError } = useToast();
   const [notice, setNotice] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -44,15 +45,14 @@ export default function SignupPage() {
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
     setNotice(null);
 
     if (!passwordCheck.isValid) {
-      setError("Please satisfy all password requirements before continuing.");
+      showError("Please satisfy all password requirements before continuing.");
       return;
     }
     if (password !== confirmPassword) {
-      setError("Passwords do not match.");
+      showError("Passwords do not match.");
       return;
     }
 
@@ -70,7 +70,7 @@ export default function SignupPage() {
       setNotice(res.message);
       setStep("verify");
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Signup failed");
+      showError(err, "Unable to create account. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
@@ -78,23 +78,19 @@ export default function SignupPage() {
 
   const handleVerifyOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
     setIsSubmitting(true);
     try {
       const res = await prudentService.verifyOtp({ email, otp });
       saveAuthSession(res.token, res.user, res.refreshToken);
       router.replace(ROLE_ROUTES[res.user.role]);
     } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : "Invalid verification code",
-      );
+      showError(err, "Invalid verification code.");
     } finally {
       setIsSubmitting(false);
     }
   };
 
   const handleResend = async () => {
-    setError(null);
     setNotice(null);
     setIsSubmitting(true);
     try {
@@ -102,7 +98,7 @@ export default function SignupPage() {
       setDevOtpHint(res.devOtp ?? null);
       setNotice(res.message);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Unable to resend code");
+      showError(err, "Unable to resend verification code.");
     } finally {
       setIsSubmitting(false);
     }
@@ -354,15 +350,6 @@ export default function SignupPage() {
             ) : null}
           </div>
 
-          {error ? (
-            <p
-              role="alert"
-              className="rounded-md bg-status-coral-bg px-3 py-2 text-xs font-medium text-status-coral-text"
-            >
-              {error}
-            </p>
-          ) : null}
-
           <button
             type="submit"
             disabled={isSubmitting || !passwordCheck.isValid || !passwordsMatch}
@@ -403,15 +390,6 @@ export default function SignupPage() {
               className="mt-1.5 w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2.5 font-mono text-base tracking-widest text-on-surface"
             />
           </div>
-
-          {error ? (
-            <p
-              role="alert"
-              className="rounded-md bg-status-coral-bg px-3 py-2 text-xs font-medium text-status-coral-text"
-            >
-              {error}
-            </p>
-          ) : null}
 
           <button
             type="submit"

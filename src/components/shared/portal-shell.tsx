@@ -8,12 +8,15 @@ import {
 import type { PortalNavIconKey, PortalShellProps, UserRole } from "@/types";
 import { getInitials } from "@/utils/currency";
 import {
+  AlertCircle,
   ArrowLeftRight,
+  CheckCircle2,
   ClipboardList,
   LayoutDashboard,
   LogOut,
   Menu,
   Settings,
+  SlidersHorizontal,
   X,
 } from "lucide-react";
 import Image from "next/image";
@@ -36,6 +39,8 @@ function renderNavIcon(icon: PortalNavIconKey, isActive: boolean) {
     return <LayoutDashboard className={cls} aria-hidden="true" />;
   if (icon === "transactions")
     return <ArrowLeftRight className={cls} aria-hidden="true" />;
+  if (icon === "operations")
+    return <SlidersHorizontal className={cls} aria-hidden="true" />;
   if (icon === "audit")
     return <ClipboardList className={cls} aria-hidden="true" />;
   return <Settings className={cls} aria-hidden="true" />;
@@ -43,7 +48,7 @@ function renderNavIcon(icon: PortalNavIconKey, isActive: boolean) {
 
 function isNavItemActive(pathname: string, href: string): boolean {
   if (pathname === href) return true;
-  if (href.endsWith("/transactions")) {
+  if (href.endsWith("/transactions") || href.endsWith("/operations")) {
     return pathname.startsWith(`${href}/`);
   }
   return false;
@@ -226,15 +231,29 @@ export function PortalShell({
         </header>
 
         {toast ? (
-          <output className="mx-auto mt-4 block w-full max-w-[1360px] px-4 sm:px-8">
+          <output
+            aria-live="polite"
+            className="fixed top-16 right-4 z-50 w-full max-w-md sm:right-8"
+          >
             <div
-              className={`rounded-md border px-4 py-2.5 text-xs font-semibold ${
+              className={`flex items-start gap-2.5 rounded-md border px-4 py-3 text-xs font-semibold shadow-hero ${
                 toast.isError
                   ? "border-status-coral-border bg-status-coral-bg text-status-coral-text"
                   : "border-status-mint-border bg-status-mint-bg text-status-mint-text"
               }`}
             >
-              {toast.message}
+              {toast.isError ? (
+                <AlertCircle
+                  className="mt-0.5 h-4 w-4 shrink-0"
+                  aria-hidden="true"
+                />
+              ) : (
+                <CheckCircle2
+                  className="mt-0.5 h-4 w-4 shrink-0"
+                  aria-hidden="true"
+                />
+              )}
+              <span>{toast.message}</span>
             </div>
           </output>
         ) : null}

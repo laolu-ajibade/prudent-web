@@ -4,13 +4,31 @@ import {
   TOKEN_STORAGE_KEY,
   USER_STORAGE_KEY,
 } from "@/constants";
-import type { AuthUser, LoginResponse } from "@/types";
+import type { ApiErrorPayload, AuthUser, LoginResponse } from "@/types";
+import { humanizeValidationIssue, toUserFriendlyError } from "@/utils/error";
 
-interface ApiErrorPayload {
-  error?: {
-    code?: string;
-    message?: string;
-  };
+async function extractApiErrorMessage(
+  response: Response,
+  fallback: string,
+): Promise<string> {
+  try {
+    const errBody = (await response.json()) as ApiErrorPayload;
+    const details = errBody.error?.details;
+    if (Array.isArray(details) && details.length > 0) {
+      const formatted = details
+        .map((d) => humanizeValidationIssue(d.field, d.issue))
+        .filter(Boolean);
+      if (formatted.length > 0) {
+        return toUserFriendlyError(formatted.join(" "), fallback);
+      }
+    }
+    if (errBody.error?.message) {
+      return toUserFriendlyError(errBody.error.message, fallback);
+    }
+  } catch {
+    // ignore non-json error response
+  }
+  return fallback;
 }
 
 let activeRefreshPromise: Promise<string | null> | null = null;
@@ -101,17 +119,28 @@ export async function apiRequest<T>(
   const token = getStoredToken();
   const headers = new Headers(options.headers);
 
-  if (!headers.has("Content-Type") && !(options.body instanceof FormData)) {
+  if (
+    !headers.has("Content-Type") &&
+    options.body !== undefined &&
+    !(options.body instanceof FormData)
+  ) {
     headers.set("Content-Type", "application/json");
   }
   if (token) {
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...options,
-    headers,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...options,
+      headers,
+    });
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
 
   if (
     response.status === 401 &&
@@ -126,15 +155,10 @@ export async function apiRequest<T>(
   }
 
   if (!response.ok) {
-    let message = `Request failed (${response.status})`;
-    try {
-      const errBody = (await response.json()) as ApiErrorPayload;
-      if (errBody.error?.message) {
-        message = errBody.error.message;
-      }
-    } catch {
-      // ignore non-json error response
-    }
+    const message = await extractApiErrorMessage(
+      response,
+      `Request failed (${response.status})`,
+    );
     throw new Error(message);
   }
 
@@ -152,10 +176,17 @@ export async function apiBlobRequest(
     headers.set("Authorization", `Bearer ${token}`);
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    method: "GET",
-    headers,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      method: "GET",
+      headers,
+    });
+  } catch {
+    throw new Error(
+      "Unable to reach the server. Please check your connection and try again.",
+    );
+  }
 
   if (response.status === 401 && allowRetry) {
     const nextToken = await refreshAccessTokenSingleFlight();
@@ -165,7 +196,11 @@ export async function apiBlobRequest(
   }
 
   if (!response.ok) {
-    throw new Error(`Export failed (${response.status})`);
+    const message = await extractApiErrorMessage(
+      response,
+      `Export failed (${response.status})`,
+    );
+    throw new Error(message);
   }
 
   return response.blob();

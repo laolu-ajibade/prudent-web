@@ -1,8 +1,4 @@
-import {
-  MAX_BATCH_FILES,
-  MAX_FILE_SIZE_BYTES,
-  MAX_VIDEO_SIZE_BYTES,
-} from "@/constants";
+import { MAX_BATCH_FILES, MAX_FILE_SIZE_BYTES } from "@/constants";
 import type { UploadedMediaResult } from "@/types";
 import { apiRequest } from "./client";
 
@@ -19,12 +15,31 @@ interface MultipartUploadResult {
   bytes: number;
 }
 
+const ALLOWED_DOCUMENT_MIME_TYPES = new Set([
+  "application/pdf",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.ms-excel",
+  "text/csv",
+]);
+
+const ALLOWED_DOCUMENT_EXTENSIONS = [".pdf", ".xlsx", ".xls", ".csv"];
+
+function isAllowedEvidenceFile(file: File): boolean {
+  if (file.type.startsWith("image/")) return true;
+  if (ALLOWED_DOCUMENT_MIME_TYPES.has(file.type)) return true;
+  const lowerName = file.name.toLowerCase();
+  return ALLOWED_DOCUMENT_EXTENSIONS.some((ext) => lowerName.endsWith(ext));
+}
+
 function validateClientFile(file: File): void {
-  const isVideo = file.type.startsWith("video/");
-  const maxBytes = isVideo ? MAX_VIDEO_SIZE_BYTES : MAX_FILE_SIZE_BYTES;
-  if (file.size > maxBytes) {
+  if (!isAllowedEvidenceFile(file)) {
     throw new Error(
-      `${file.name} exceeds the ${Math.round(maxBytes / (1024 * 1024))}MB limit`,
+      `${file.name} is not supported. Only images, PDF, or Excel files are allowed.`,
+    );
+  }
+  if (file.size > MAX_FILE_SIZE_BYTES) {
+    throw new Error(
+      `${file.name} exceeds the ${Math.round(MAX_FILE_SIZE_BYTES / (1024 * 1024))}MB limit`,
     );
   }
 }

@@ -1,21 +1,21 @@
 "use client";
 
 import { PrudentLogo } from "@/components/shared/prudent-logo";
+import { useToast } from "@/components/shared/toast-provider";
 import { prudentService } from "@/services/api/prudent.service";
 import Link from "next/link";
 import { useState } from "react";
 
 export default function ForgotPasswordPage() {
+  const { showError } = useToast();
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState<string | null>(null);
   const [devResetToken, setDevResetToken] = useState<string | null>(null);
   const [devCode, setDevCode] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
     setMessage(null);
     setIsSubmitting(true);
     try {
@@ -24,9 +24,7 @@ export default function ForgotPasswordPage() {
       setDevResetToken(res.devResetToken ?? null);
       setDevCode(res.devCode ?? null);
     } catch (err: unknown) {
-      setError(
-        err instanceof Error ? err.message : "Unable to process request",
-      );
+      showError(err, "Unable to process request.");
     } finally {
       setIsSubmitting(false);
     }
@@ -66,15 +64,6 @@ export default function ForgotPasswordPage() {
               className="mt-1.5 w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2.5 text-sm text-on-surface"
             />
           </div>
-
-          {error ? (
-            <p
-              role="alert"
-              className="rounded-md bg-status-coral-bg px-3 py-2 text-xs font-medium text-status-coral-text"
-            >
-              {error}
-            </p>
-          ) : null}
 
           {message ? (
             <div className="space-y-2 rounded-md bg-status-mint-bg px-3 py-2.5 text-xs font-medium text-status-mint-text">

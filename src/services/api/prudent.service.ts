@@ -11,6 +11,8 @@ import type {
   LoginResponse,
   MarketPricesResponse,
   MilestoneStatus,
+  OperationType,
+  OperationsRegisterResponse,
   RecommendationAudience,
   ResetPasswordPayload,
   RiskAlertItem,
@@ -128,6 +130,27 @@ export const prudentService = {
   getTransactionDetail: (id: string) =>
     apiRequest<TransactionDetail>(`/api/v1/transactions/${id}`),
 
+  getOperations: (params?: {
+    page?: number;
+    limit?: number;
+    transactionId?: string;
+    type?: OperationType;
+    search?: string;
+    sort?: "desc" | "asc";
+  }) => {
+    const query = new URLSearchParams();
+    if (params?.page) query.set("page", String(params.page));
+    if (params?.limit) query.set("limit", String(params.limit));
+    if (params?.transactionId) query.set("transactionId", params.transactionId);
+    if (params?.type) query.set("type", params.type);
+    if (params?.search?.trim()) query.set("search", params.search.trim());
+    if (params?.sort) query.set("sort", params.sort);
+    const qs = query.toString();
+    return apiRequest<OperationsRegisterResponse>(
+      `/api/v1/transactions/operations${qs ? `?${qs}` : ""}`,
+    );
+  },
+
   createTransaction: (payload: {
     investeeId: string;
     investorId: string;
@@ -201,6 +224,19 @@ export const prudentService = {
       body: JSON.stringify(payload),
     }),
 
+  updateDraftReport: (
+    reportId: string,
+    payload: {
+      title?: string;
+      observations?: string;
+      verifiedVolumeMt?: number;
+    },
+  ) =>
+    apiRequest<{ id: string; status: string }>(`/api/v1/reports/${reportId}`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    }),
+
   publishReport: (reportId: string) =>
     apiRequest<{ id: string; generatedAlertId: string | null }>(
       `/api/v1/reports/${reportId}/publish`,
@@ -227,6 +263,11 @@ export const prudentService = {
       },
     ),
 
+  deleteDraftReport: (reportId: string) =>
+    apiRequest<{ deletedId: string }>(`/api/v1/reports/${reportId}`, {
+      method: "DELETE",
+    }),
+
   attachEvidence: (
     reportId: string,
     payload: {
@@ -242,6 +283,14 @@ export const prudentService = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+
+  deleteEvidence: (reportId: string, evidenceId: string) =>
+    apiRequest<{ deletedId: string }>(
+      `/api/v1/reports/${reportId}/evidence/${evidenceId}`,
+      {
+        method: "DELETE",
+      },
+    ),
 
   getEvidenceDownloadUrl: (evidenceId: string) =>
     apiRequest<{ downloadUrl: string; fileName: string }>(

@@ -45,10 +45,9 @@ export function CreateTransactionModal({
       await onCreated();
       onClose();
     } catch (err: unknown) {
-      onToast(
-        err instanceof Error ? err.message : "Failed to create transaction",
-        true,
-      );
+      const msg =
+        err instanceof Error ? err.message : "Failed to create transaction";
+      onToast(msg, true);
     } finally {
       setIsSubmitting(false);
     }

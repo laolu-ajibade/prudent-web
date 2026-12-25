@@ -11,11 +11,11 @@ import { prudentService } from "@/services/api/prudent.service";
 import type {
   AuthUser,
   CommodityMarketQuote,
-  EvidenceFileItem,
   TransactionDetail,
   TransactionDetailViewProps,
 } from "@/types";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, SlidersHorizontal } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { PortalLoadingState } from "./portal-loading-state";
@@ -74,20 +74,6 @@ export function TransactionDetailView({
       .finally(() => setIsLoading(false));
   }, [expectedRole, loadTransaction, router, showToast]);
 
-  const handleDownloadEvidence = async (evidence: EvidenceFileItem) => {
-    try {
-      const { downloadUrl } = await prudentService.getEvidenceDownloadUrl(
-        evidence.id,
-      );
-      window.open(downloadUrl, "_blank", "noopener,noreferrer");
-    } catch (err: unknown) {
-      showToast(
-        err instanceof Error ? err.message : "Unable to download evidence",
-        true,
-      );
-    }
-  };
-
   const handleLogout = () => {
     const refreshToken = getStoredRefreshToken();
     void prudentService.logout(refreshToken).catch(() => {});
@@ -113,7 +99,7 @@ export function TransactionDetailView({
       onLogout={handleLogout}
       toast={toast}
     >
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
           onClick={() => {
@@ -128,6 +114,19 @@ export function TransactionDetailView({
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           <span>Back</span>
         </button>
+
+        {user.role === "PRUDENT_ADMIN" && detail ? (
+          <Link
+            href={`/prudent/operations?txn=${detail.id}`}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-border-hairline bg-card px-3.5 py-2 text-xs font-semibold text-on-surface transition-colors hover:border-outline hover:bg-surface-low"
+          >
+            <SlidersHorizontal
+              className="h-3.5 w-3.5 text-tertiary"
+              aria-hidden="true"
+            />
+            <span>Open in Operations</span>
+          </Link>
+        ) : null}
       </div>
 
       <TransactionDetailPanel
@@ -137,8 +136,7 @@ export function TransactionDetailView({
         )}
         isLoading={false}
         role={user.role}
-        onDownloadEvidence={handleDownloadEvidence}
-        onRefresh={loadTransaction}
+        recordsHref={`${ROLE_ROUTES[user.role]}/operations?txn=${transactionId}`}
       />
     </PortalShell>
   );
