@@ -53,14 +53,14 @@ export function MetricCard({
       : undefined;
 
   return (
-    <div className="flex flex-col justify-between rounded-xl border border-border-hairline bg-card p-3.5 shadow-card transition-colors hover:border-primary/40 sm:p-5">
+    <div className="flex flex-col justify-between p-4 sm:p-5">
       <div className="flex items-start justify-between gap-2">
-        <span className="text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant sm:text-xs">
+        <span className="text-[11px] font-medium text-on-surface-variant">
           {label}
         </span>
         {icon ? (
           <span
-            className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md sm:h-7 sm:w-7 sm:rounded-lg ${styles.iconWrap}`}
+            className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${styles.iconWrap}`}
           >
             {renderMetricIcon(icon)}
           </span>

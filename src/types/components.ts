@@ -30,13 +30,6 @@ export interface MetricCardProps {
   progressPct?: number;
 }
 
-export interface PortalHeaderProps {
-  user: AuthUser;
-  title: string;
-  subtitle: string;
-  onLogout: () => void;
-}
-
 export interface MarketIntelligencePanelProps {
   quotes: CommodityMarketQuote[];
   isRefreshing: boolean;
@@ -140,4 +133,33 @@ export interface ReportCardProps {
 
 export interface QueryProviderProps {
   children: React.ReactNode;
+}
+
+export type PortalNavIconKey =
+  | "overview"
+  | "transactions"
+  | "audit"
+  | "settings";
+
+export interface PortalNavItem {
+  label: string;
+  href: string;
+  icon: PortalNavIconKey;
+}
+
+export interface PortalShellProps {
+  user: AuthUser;
+  title: string;
+  subtitle: string;
+  onLogout: () => void;
+  toast?: { message: string; isError: boolean } | null;
+  actions?: React.ReactNode;
+  children: React.ReactNode;
+}
+
+export interface PortalBannerProps {
+  user: AuthUser;
+  roleLabel: string;
+  latestTransaction?: TransactionSummary;
+  detailBaseHref: string;
 }

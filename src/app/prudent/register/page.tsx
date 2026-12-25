@@ -4,8 +4,8 @@ export default function PrudentRegisterPage() {
   return (
     <TransactionRegisterView
       expectedRole="PRUDENT_ADMIN"
-      title="Full Transaction Register"
-      subtitle="All monitored transactions across investees and investors (50 per page)"
+      title="Transaction Register"
+      subtitle="All monitored transactions across investees and investors"
       backHref="/prudent"
     />
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { AuditTrailTable } from "@/components/shared/audit-trail-table";
-import { PortalHeader } from "@/components/shared/portal-header";
+import { PortalShell } from "@/components/shared/portal-shell";
 import { ROLE_ROUTES } from "@/constants";
 import {
   clearAuthSession,
@@ -11,8 +11,7 @@ import {
 } from "@/services/api/client";
 import { prudentService } from "@/services/api/prudent.service";
 import type { AuditLogItem, AuthUser } from "@/types";
-import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
-import Link from "next/link";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 
@@ -114,86 +113,51 @@ export default function PrudentAuditTrailPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-surface">
-      <PortalHeader
-        user={user}
-        title="Audit Trail Register"
-        subtitle="Complete activity and verification log across monitored transactions (50 per page)"
-        onLogout={handleLogout}
+    <PortalShell
+      user={user}
+      title="Audit Trail Register"
+      subtitle="Complete activity and verification log across monitored transactions"
+      onLogout={handleLogout}
+      toast={toast}
+    >
+      <AuditTrailTable
+        logs={logs}
+        totalCount={totalCount}
+        onExportExcel={handleExportExcel}
+        isExporting={isExporting}
+        searchQuery={searchQuery}
+        onSearchChange={(q) => {
+          setSearchQuery(q);
+          setPage(1);
+        }}
       />
 
-      {toast ? (
-        <output
-          aria-live="polite"
-          className="fixed right-4 bottom-4 z-50 block rounded-lg border border-border-hairline bg-card px-4 py-3 text-xs font-semibold shadow-hero"
-        >
-          <div className="flex items-center gap-2">
-            <span
-              className={`inline-block h-2 w-2 rounded-full ${
-                toast.isError ? "bg-error" : "bg-status-mint-text"
-              }`}
-            />
-            <span className="text-on-surface">{toast.message}</span>
-          </div>
-        </output>
-      ) : null}
-
-      <main className="mx-auto w-full max-w-[1320px] space-y-6 px-4 py-4 sm:px-10 sm:py-6 lg:px-12">
-        <div className="flex items-center justify-between gap-3">
-          <Link
-            href="/prudent"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-on-surface-variant hover:text-primary"
+      <div className="flex items-center justify-between rounded-xl border border-border-hairline bg-card px-4 py-3 text-xs shadow-card">
+        <span className="text-on-surface-variant">
+          Page {page} of {totalPages} ({totalCount} total records,{" "}
+          {AUDIT_PAGE_SIZE} per page)
+        </span>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={page <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-md border border-border-hairline bg-card px-3 py-1.5 font-semibold text-on-surface hover:bg-surface-low disabled:opacity-50 cursor-pointer"
           >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Back to Portal</span>
-          </Link>
+            <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Previous</span>
+          </button>
+          <button
+            type="button"
+            disabled={page >= totalPages}
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            className="inline-flex min-h-[36px] items-center gap-1 rounded-md border border-border-hairline bg-card px-3 py-1.5 font-semibold text-on-surface hover:bg-surface-low disabled:opacity-50 cursor-pointer"
+          >
+            <span>Next</span>
+            <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
         </div>
-
-        <AuditTrailTable
-          logs={logs}
-          totalCount={totalCount}
-          onExportExcel={handleExportExcel}
-          isExporting={isExporting}
-          searchQuery={searchQuery}
-          onSearchChange={(q) => {
-            setSearchQuery(q);
-            setPage(1);
-          }}
-        />
-
-        {totalPages > 1 ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-hairline bg-card px-4 py-3 shadow-card">
-            <p className="text-xs text-on-surface-variant">
-              Page <span className="font-semibold text-on-surface">{page}</span>{" "}
-              of{" "}
-              <span className="font-semibold text-on-surface">
-                {totalPages}
-              </span>{" "}
-              ({totalCount} total)
-            </p>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                className="inline-flex min-h-[36px] items-center gap-1 rounded-md border border-border-hairline bg-card px-3 py-1.5 text-xs font-semibold text-on-surface hover:bg-surface-low disabled:opacity-50 cursor-pointer"
-              >
-                <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Previous</span>
-              </button>
-              <button
-                type="button"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                className="inline-flex min-h-[36px] items-center gap-1 rounded-md border border-border-hairline bg-card px-3 py-1.5 text-xs font-semibold text-on-surface hover:bg-surface-low disabled:opacity-50 cursor-pointer"
-              >
-                <span>Next</span>
-                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-        ) : null}
-      </main>
-    </div>
+      </div>
+    </PortalShell>
   );
 }

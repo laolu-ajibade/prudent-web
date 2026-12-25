@@ -2,7 +2,8 @@
 
 import { MarketIntelligencePanel } from "@/components/shared/market-intelligence-panel";
 import { MetricCard } from "@/components/shared/metric-card";
-import { PortalHeader } from "@/components/shared/portal-header";
+import { PortalBanner } from "@/components/shared/portal-banner";
+import { PortalShell } from "@/components/shared/portal-shell";
 import { TransactionsTable } from "@/components/shared/transactions-table";
 import { usePortalSession } from "@/hooks/usePortalSession";
 import { formatCurrency } from "@/utils/currency";
@@ -39,90 +40,78 @@ export default function InvestorPortalPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-surface">
-      <PortalHeader
+    <PortalShell
+      user={user}
+      title="Investor Portfolio Dashboard"
+      subtitle="Consolidated exposure, verified monitoring reports, and commodity risk intelligence"
+      onLogout={handleLogout}
+      toast={toast}
+    >
+      <PortalBanner
         user={user}
-        title="Investor Portfolio Dashboard"
-        subtitle="Consolidated exposure, verified monitoring reports, and commodity risk intelligence"
-        onLogout={handleLogout}
+        roleLabel="Investor Overview"
+        latestTransaction={transactions[0]}
+        detailBaseHref="/investor/transactions"
       />
 
-      {toast ? (
-        <output className="mx-auto mt-4 block w-full max-w-[1320px] px-6 sm:px-10 lg:px-12">
-          <div
-            className={`rounded-md border px-4 py-2.5 text-xs font-semibold ${
-              toast.isError
-                ? "border-status-coral-border bg-status-coral-bg text-status-coral-text"
-                : "border-status-mint-border bg-status-mint-bg text-status-mint-text"
-            }`}
-          >
-            {toast.message}
-          </div>
-        </output>
-      ) : null}
-
-      <main className="mx-auto w-full max-w-[1320px] space-y-4 px-4 py-4 sm:space-y-6 sm:px-10 sm:py-6 lg:px-12">
-        <section className="rounded-2xl border border-border-hairline bg-surface-low p-3 sm:p-4">
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-            <MetricCard
-              label="Capital Deployed"
-              value={formatCurrency(metrics.totalDeployedNgn)}
-              sublabel={`${metrics.activeTransactionsCount} financed transactions`}
-              icon="deployed"
-            />
-            <MetricCard
-              label="Principal Repaid"
-              value={formatCurrency(metrics.totalRepaidNgn)}
-              sublabel={`${
-                metrics.totalDeployedNgn > 0
-                  ? Math.round(
-                      (metrics.totalRepaidNgn / metrics.totalDeployedNgn) * 100,
-                    )
-                  : 0
-              }% recovery rate`}
-              icon="repaid"
-              tone="mint"
-              progressPct={
-                metrics.totalDeployedNgn > 0
-                  ? Math.round(
-                      (metrics.totalRepaidNgn / metrics.totalDeployedNgn) * 100,
-                    )
-                  : 0
-              }
-            />
-            <MetricCard
-              label="Total Outstanding Exposure"
-              value={formatCurrency(metrics.totalOutstandingExposureNgn)}
-              sublabel="Remaining principal"
-              icon="exposure"
-            />
-            <MetricCard
-              label="Active Risk Alerts"
-              value={String(metrics.openAlertsCount)}
-              sublabel="Verified & system-triggered"
-              icon="alerts"
-              tone={metrics.openAlertsCount > 0 ? "coral" : "mint"}
-            />
-          </div>
-        </section>
-
-        <TransactionsTable
-          transactions={transactions}
-          totalCount={totalCount}
-          maxVisibleRows={10}
-          viewAllHref="/investor/register"
-          detailBaseHref="/investor/transactions"
-          onExportExcel={handleExportExcel}
-          isExporting={isExporting}
-          showInvestor={false}
+      <section className="grid grid-cols-2 divide-y divide-border-hairline overflow-hidden rounded-lg border border-border-hairline bg-card lg:grid-cols-4 lg:divide-x lg:divide-y-0">
+        <MetricCard
+          label="Capital Deployed"
+          value={formatCurrency(metrics.totalDeployedNgn)}
+          sublabel={`${metrics.activeTransactionsCount} financed transactions`}
+          icon="deployed"
         />
-
-        <MarketIntelligencePanel
-          quotes={quotes}
-          isRefreshing={isRefreshingMarket}
-          onRefresh={() => loadMarket(true)}
+        <MetricCard
+          label="Principal Repaid"
+          value={formatCurrency(metrics.totalRepaidNgn)}
+          sublabel={`${
+            metrics.totalDeployedNgn > 0
+              ? Math.round(
+                  (metrics.totalRepaidNgn / metrics.totalDeployedNgn) * 100,
+                )
+              : 0
+          }% recovery rate`}
+          icon="repaid"
+          tone="mint"
+          progressPct={
+            metrics.totalDeployedNgn > 0
+              ? Math.round(
+                  (metrics.totalRepaidNgn / metrics.totalDeployedNgn) * 100,
+                )
+              : 0
+          }
         />
-      </main>
-    </div>
+        <MetricCard
+          label="Total Outstanding Exposure"
+          value={formatCurrency(metrics.totalOutstandingExposureNgn)}
+          sublabel="Remaining principal"
+          icon="exposure"
+        />
+        <MetricCard
+          label="Active Risk Alerts"
+          value={String(metrics.openAlertsCount)}
+          sublabel="Verified & system-triggered"
+          icon="alerts"
+          tone={metrics.openAlertsCount > 0 ? "coral" : "mint"}
+        />
+      </section>
+
+      <TransactionsTable
+        transactions={transactions}
+        totalCount={totalCount}
+        maxVisibleRows={10}
+        viewAllHref="/investor/register"
+        detailBaseHref="/investor/transactions"
+        onExportExcel={handleExportExcel}
+        isExporting={isExporting}
+        showInvestor={false}
+      />
+
+      <MarketIntelligencePanel
+        quotes={quotes}
+        isRefreshing={isRefreshingMarket}
+        onRefresh={() => loadMarket(true)}
+      />
+    </PortalShell>
   );
 }

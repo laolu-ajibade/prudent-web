@@ -1,7 +1,6 @@
 "use client";
 
-import { PortalHeader } from "@/components/shared/portal-header";
-import { ROLE_ROUTES } from "@/constants";
+import { PortalShell } from "@/components/shared/portal-shell";
 import {
   clearAuthSession,
   getStoredRefreshToken,
@@ -13,7 +12,7 @@ import { prudentService } from "@/services/api/prudent.service";
 import type { AuthUser } from "@/types";
 import { getInitials } from "@/utils/currency";
 import { evaluatePasswordStrength } from "@/utils/password";
-import { ArrowLeft, Check, Eye, EyeOff, X } from "lucide-react";
+import { Check, Eye, EyeOff, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -183,273 +182,349 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-surface">
-      <PortalHeader
-        user={user}
-        title="Account Settings"
-        subtitle="Manage your profile name and account password"
-        onLogout={handleLogout}
-      />
-
-      {toast ? (
-        <output className="mx-auto mt-4 block w-full max-w-[1320px] px-6 sm:px-10 lg:px-12">
-          <div
-            className={`rounded-md border px-4 py-2.5 text-xs font-semibold ${
-              toast.isError
-                ? "border-status-coral-border bg-status-coral-bg text-status-coral-text"
-                : "border-status-mint-border bg-status-mint-bg text-status-mint-text"
-            }`}
-          >
-            {toast.message}
-          </div>
-        </output>
-      ) : null}
-
-      <main className="mx-auto w-full max-w-[1320px] space-y-6 px-6 py-6 sm:px-10 lg:px-12">
-        <Link
-          href={ROLE_ROUTES[user.role]}
-          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-md border border-border-hairline bg-card px-3.5 py-2 text-xs font-semibold text-on-surface hover:border-outline hover:bg-surface-low"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Back to Dashboard</span>
-        </Link>
-
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <form
-            onSubmit={handleProfileSave}
-            className="space-y-4 rounded-xl border border-border-hairline bg-card p-6 shadow-card"
-          >
-            <div className="flex items-center gap-4">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary font-sans text-base font-bold tracking-tight text-white">
+    <PortalShell
+      user={user}
+      title="Account Settings"
+      subtitle="Manage your profile identity, organization details, and account security"
+      onLogout={handleLogout}
+      toast={toast}
+    >
+      <div className="w-full space-y-8">
+        <section className="grid grid-cols-1 gap-6 border-b border-border-hairline pb-8 lg:grid-cols-12">
+          <div className="lg:col-span-4">
+            <h2 className="text-sm font-semibold text-on-surface">
+              Profile &amp; Organization
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">
+              Your display identity and business details shown across monitoring
+              records and audit logs.
+            </p>
+            <div className="mt-4 flex items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary font-sans text-xs font-semibold text-white">
                 {getInitials(name || user.name)}
               </div>
-              <div>
-                <h2 className="text-base font-bold text-on-surface">
-                  Profile Details
-                </h2>
+              <div className="min-w-0">
+                <p className="truncate text-xs font-semibold text-on-surface">
+                  {name || user.name}
+                </p>
+                <p className="truncate font-mono text-[11px] text-outline">
+                  {user.email}
+                </p>
               </div>
             </div>
+          </div>
 
-            <div>
-              <label
-                htmlFor="settings-name"
-                className="block text-xs font-semibold text-on-surface-variant"
-              >
-                Profile name
-              </label>
-              <input
-                id="settings-name"
-                required
-                minLength={2}
-                maxLength={100}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="mt-1.5 w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2.5 text-sm text-on-surface"
-              />
-            </div>
-
-            <div>
-              <label
-                htmlFor="settings-email"
-                className="block text-xs font-semibold text-on-surface-variant"
-              >
-                Email address
-              </label>
-              <input
-                id="settings-email"
-                type="email"
-                value={user.email}
-                readOnly
-                disabled
-                className="mt-1.5 w-full cursor-not-allowed rounded-md border border-border-hairline bg-surface-low px-3 py-2.5 text-sm text-on-surface-variant opacity-75"
-              />
-            </div>
-
-            {user.role === "INVESTOR" && user.investorProfile ? (
-              <>
+          <form
+            onSubmit={handleProfileSave}
+            className="overflow-hidden rounded-lg border border-border-hairline bg-card shadow-card lg:col-span-8"
+          >
+            <div className="space-y-4 p-5 sm:p-6">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label
-                    htmlFor="settings-firm"
-                    className="block text-xs font-semibold text-on-surface-variant"
+                    htmlFor="settings-name"
+                    className="block text-xs font-medium text-on-surface-variant"
                   >
-                    Investment firm name
+                    Profile name
                   </label>
                   <input
-                    id="settings-firm"
-                    required
-                    minLength={2}
-                    maxLength={120}
-                    value={organizationName}
-                    onChange={(e) => setOrganizationName(e.target.value)}
-                    className="mt-1.5 w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2.5 text-sm text-on-surface"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="settings-investor-code"
-                    className="block text-xs font-semibold text-on-surface-variant"
-                  >
-                    Investor code
-                  </label>
-                  <input
-                    id="settings-investor-code"
-                    value={user.investorProfile.code}
-                    readOnly
-                    disabled
-                    className="mt-1.5 w-full cursor-not-allowed rounded-md border border-border-hairline bg-surface-low px-3 py-2.5 font-mono text-sm text-on-surface-variant opacity-75"
-                  />
-                </div>
-              </>
-            ) : null}
-
-            {user.role === "INVESTEE" && user.investeeProfile ? (
-              <>
-                <div>
-                  <label
-                    htmlFor="settings-business"
-                    className="block text-xs font-semibold text-on-surface-variant"
-                  >
-                    Business Name
-                  </label>
-                  <input
-                    id="settings-business"
-                    required
-                    minLength={2}
-                    maxLength={120}
-                    value={organizationName}
-                    onChange={(e) => setOrganizationName(e.target.value)}
-                    className="mt-1.5 w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2.5 text-sm text-on-surface"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="settings-sector"
-                    className="block text-xs font-semibold text-on-surface-variant"
-                  >
-                    Sector
-                  </label>
-                  <select
-                    id="settings-sector"
-                    required
-                    value={sector}
-                    onChange={(e) => setSector(e.target.value)}
-                    className="mt-1.5 w-full rounded-md border border-border-hairline bg-surface-low py-2.5 pl-3 pr-9 text-sm text-on-surface"
-                  >
-                    <option value="Agriculture">Agriculture</option>
-                    <option value="Commodities Trading">
-                      Commodities Trading
-                    </option>
-                    <option value="Mining">Mining</option>
-                  </select>
-                </div>
-                <div>
-                  <label
-                    htmlFor="settings-contact-name"
-                    className="block text-xs font-semibold text-on-surface-variant"
-                  >
-                    Contact Name
-                  </label>
-                  <input
-                    id="settings-contact-name"
+                    id="settings-name"
                     required
                     minLength={2}
                     maxLength={100}
-                    value={contactName}
-                    onChange={(e) => setContactName(e.target.value)}
-                    className="mt-1.5 w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2.5 text-sm text-on-surface"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="mt-1.5 h-10 w-full rounded-md border border-border-hairline bg-card px-3 text-sm text-on-surface transition-colors hover:border-outline"
                   />
                 </div>
-              </>
-            ) : null}
 
-            <button
-              type="submit"
-              disabled={isSavingProfile || !isProfileDirty}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-primary px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-primary-hover disabled:opacity-50 cursor-pointer"
-            >
-              {isSavingProfile ? "Saving..." : "Save Profile"}
-            </button>
+                <div>
+                  <label
+                    htmlFor="settings-email"
+                    className="block text-xs font-medium text-on-surface-variant"
+                  >
+                    Email address
+                  </label>
+                  <input
+                    id="settings-email"
+                    type="email"
+                    value={user.email}
+                    readOnly
+                    disabled
+                    className="mt-1.5 h-10 w-full cursor-not-allowed rounded-md border border-border-hairline bg-surface-low px-3 text-sm text-on-surface-variant"
+                  />
+                </div>
+              </div>
+
+              {user.role === "PRUDENT_ADMIN" ? (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="settings-org-admin"
+                      className="block text-xs font-medium text-on-surface-variant"
+                    >
+                      Organization
+                    </label>
+                    <input
+                      id="settings-org-admin"
+                      value="Prudent Monitoring"
+                      readOnly
+                      disabled
+                      className="mt-1.5 h-10 w-full cursor-not-allowed rounded-md border border-border-hairline bg-surface-low px-3 text-sm text-on-surface-variant"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="settings-role-admin"
+                      className="block text-xs font-medium text-on-surface-variant"
+                    >
+                      Access role
+                    </label>
+                    <input
+                      id="settings-role-admin"
+                      value="Prudent Management"
+                      readOnly
+                      disabled
+                      className="mt-1.5 h-10 w-full cursor-not-allowed rounded-md border border-border-hairline bg-surface-low px-3 text-sm text-on-surface-variant"
+                    />
+                  </div>
+                </div>
+              ) : null}
+
+              {user.role === "INVESTOR" && user.investorProfile ? (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="settings-firm"
+                      className="block text-xs font-medium text-on-surface-variant"
+                    >
+                      Investment firm name
+                    </label>
+                    <input
+                      id="settings-firm"
+                      required
+                      minLength={2}
+                      maxLength={120}
+                      value={organizationName}
+                      onChange={(e) => setOrganizationName(e.target.value)}
+                      className="mt-1.5 h-10 w-full rounded-md border border-border-hairline bg-card px-3 text-sm text-on-surface transition-colors hover:border-outline"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="settings-investor-code"
+                      className="block text-xs font-medium text-on-surface-variant"
+                    >
+                      Investor code
+                    </label>
+                    <input
+                      id="settings-investor-code"
+                      value={user.investorProfile.code}
+                      readOnly
+                      disabled
+                      className="mt-1.5 h-10 w-full cursor-not-allowed rounded-md border border-border-hairline bg-surface-low px-3 font-mono text-sm text-on-surface-variant"
+                    />
+                  </div>
+                </div>
+              ) : null}
+
+              {user.role === "INVESTEE" && user.investeeProfile ? (
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="sm:col-span-2">
+                    <label
+                      htmlFor="settings-business"
+                      className="block text-xs font-medium text-on-surface-variant"
+                    >
+                      Business Name
+                    </label>
+                    <input
+                      id="settings-business"
+                      required
+                      minLength={2}
+                      maxLength={120}
+                      value={organizationName}
+                      onChange={(e) => setOrganizationName(e.target.value)}
+                      className="mt-1.5 h-10 w-full rounded-md border border-border-hairline bg-card px-3 text-sm text-on-surface transition-colors hover:border-outline"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="settings-sector"
+                      className="block text-xs font-medium text-on-surface-variant"
+                    >
+                      Sector
+                    </label>
+                    <select
+                      id="settings-sector"
+                      required
+                      value={sector}
+                      onChange={(e) => setSector(e.target.value)}
+                      className="mt-1.5 h-10 w-full rounded-md border border-border-hairline bg-card pl-3 pr-9 text-sm text-on-surface transition-colors hover:border-outline"
+                    >
+                      <option value="Agriculture">Agriculture</option>
+                      <option value="Commodities Trading">
+                        Commodities Trading
+                      </option>
+                      <option value="Mining">Mining</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="settings-contact-name"
+                      className="block text-xs font-medium text-on-surface-variant"
+                    >
+                      Contact Name
+                    </label>
+                    <input
+                      id="settings-contact-name"
+                      required
+                      minLength={2}
+                      maxLength={100}
+                      value={contactName}
+                      onChange={(e) => setContactName(e.target.value)}
+                      className="mt-1.5 h-10 w-full rounded-md border border-border-hairline bg-card px-3 text-sm text-on-surface transition-colors hover:border-outline"
+                    />
+                  </div>
+                </div>
+              ) : null}
+            </div>
+
+            <div className="flex items-center justify-between gap-3 border-t border-border-hairline bg-surface-low px-5 py-3 sm:px-6">
+              <span className="text-[11px] text-on-surface-variant">
+                {isProfileDirty
+                  ? "You have unsaved profile changes."
+                  : "All profile details up to date."}
+              </span>
+              <button
+                type="submit"
+                disabled={isSavingProfile || !isProfileDirty}
+                className="inline-flex min-h-[38px] items-center justify-center rounded-md bg-primary px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-primary-hover disabled:opacity-50 cursor-pointer"
+              >
+                {isSavingProfile ? "Saving..." : "Save Profile"}
+              </button>
+            </div>
           </form>
+        </section>
+
+        <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-4">
+            <h2 className="text-sm font-semibold text-on-surface">
+              Password &amp; Security
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-on-surface-variant">
+              Update your account password. New passwords must satisfy all
+              complexity rules before saving.
+            </p>
+            <Link
+              href="/forgot-password"
+              className="mt-3 inline-block text-xs font-medium text-primary hover:underline"
+            >
+              Forgot current password?
+            </Link>
+          </div>
 
           <form
             onSubmit={handlePasswordSave}
-            className="space-y-4 rounded-xl border border-border-hairline bg-card p-6 shadow-card"
+            className="overflow-hidden rounded-lg border border-border-hairline bg-card shadow-card lg:col-span-8"
           >
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold text-on-surface">
-                Change Password
-              </h2>
-              <button
-                type="button"
-                onClick={() => setShowPasswords((prev) => !prev)}
-                className="inline-flex items-center gap-1 text-xs font-medium text-on-surface-variant hover:text-on-surface cursor-pointer"
-              >
-                {showPasswords ? (
-                  <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                ) : (
-                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-                <span>{showPasswords ? "Hide" : "Show"}</span>
-              </button>
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between">
-                <label
-                  htmlFor="current-password"
-                  className="block text-xs font-semibold text-on-surface-variant"
-                >
-                  Current password
-                </label>
-                <Link
-                  href="/forgot-password"
-                  className="text-xs font-medium text-primary hover:underline"
-                >
-                  Forgot current password?
-                </Link>
-              </div>
-              <input
-                id="current-password"
-                type={showPasswords ? "text" : "password"}
-                required
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                className="mt-1.5 w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2.5 text-sm text-on-surface"
-              />
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between">
-                <label
-                  htmlFor="new-password"
-                  className="block text-xs font-semibold text-on-surface-variant"
-                >
-                  New password
-                </label>
-                {newPassword.length > 0 ? (
-                  <span
-                    className={`text-[11px] font-bold ${
-                      passwordCheck.label === "Strong"
-                        ? "text-secondary"
-                        : passwordCheck.label === "Fair"
-                          ? "text-primary"
-                          : "text-status-coral-text"
-                    }`}
+            <div className="space-y-4 p-5 sm:p-6">
+              <div>
+                <div className="flex items-center justify-between">
+                  <label
+                    htmlFor="current-password"
+                    className="block text-xs font-medium text-on-surface-variant"
                   >
-                    {passwordCheck.label}
-                  </span>
-                ) : null}
+                    Current password
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => setShowPasswords((prev) => !prev)}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-on-surface-variant hover:text-on-surface cursor-pointer"
+                  >
+                    {showPasswords ? (
+                      <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    <span>{showPasswords ? "Hide" : "Show"}</span>
+                  </button>
+                </div>
+                <input
+                  id="current-password"
+                  type={showPasswords ? "text" : "password"}
+                  required
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  className="mt-1.5 h-10 w-full rounded-md border border-border-hairline bg-card px-3 text-sm text-on-surface transition-colors hover:border-outline"
+                />
               </div>
-              <input
-                id="new-password"
-                type={showPasswords ? "text" : "password"}
-                required
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                className="mt-1.5 w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2.5 text-sm text-on-surface"
-              />
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <div className="flex items-center justify-between">
+                    <label
+                      htmlFor="new-password"
+                      className="block text-xs font-medium text-on-surface-variant"
+                    >
+                      New password
+                    </label>
+                    {newPassword.length > 0 ? (
+                      <span
+                        className={`text-[11px] font-semibold ${
+                          passwordCheck.label === "Strong"
+                            ? "text-secondary"
+                            : passwordCheck.label === "Fair"
+                              ? "text-primary"
+                              : "text-status-coral-text"
+                        }`}
+                      >
+                        {passwordCheck.label}
+                      </span>
+                    ) : null}
+                  </div>
+                  <input
+                    id="new-password"
+                    type={showPasswords ? "text" : "password"}
+                    required
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    className="mt-1.5 h-10 w-full rounded-md border border-border-hairline bg-card px-3 text-sm text-on-surface transition-colors hover:border-outline"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="confirm-new-password"
+                    className="block text-xs font-medium text-on-surface-variant"
+                  >
+                    Confirm new password
+                  </label>
+                  <input
+                    id="confirm-new-password"
+                    type={showPasswords ? "text" : "password"}
+                    required
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    className="mt-1.5 h-10 w-full rounded-md border border-border-hairline bg-card px-3 text-sm text-on-surface transition-colors hover:border-outline"
+                  />
+                  {confirmPassword.length > 0 ? (
+                    <p
+                      className={`mt-1 text-[11px] font-medium ${
+                        passwordsMatch
+                          ? "text-secondary"
+                          : "text-status-coral-text"
+                      }`}
+                    >
+                      {passwordsMatch
+                        ? "Passwords match"
+                        : "Passwords do not match"}
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+
               {newPassword.length > 0 ? (
-                <ul className="mt-2 space-y-1 rounded-md border border-border-hairline bg-surface-low p-3">
+                <ul className="grid grid-cols-1 gap-1.5 rounded-md border border-border-hairline bg-surface-low p-3 sm:grid-cols-2">
                   {passwordCheck.rules.map((rule) => (
                     <li
                       key={rule.id}
@@ -477,46 +552,20 @@ export default function SettingsPage() {
               ) : null}
             </div>
 
-            <div>
-              <label
-                htmlFor="confirm-new-password"
-                className="block text-xs font-semibold text-on-surface-variant"
+            <div className="flex items-center justify-end border-t border-border-hairline bg-surface-low px-5 py-3 sm:px-6">
+              <button
+                type="submit"
+                disabled={
+                  isSavingPassword || !passwordCheck.isValid || !passwordsMatch
+                }
+                className="inline-flex min-h-[38px] items-center justify-center rounded-md bg-primary px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-primary-hover disabled:opacity-50 cursor-pointer"
               >
-                Confirm new password
-              </label>
-              <input
-                id="confirm-new-password"
-                type={showPasswords ? "text" : "password"}
-                required
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                className="mt-1.5 w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2.5 text-sm text-on-surface"
-              />
-              {confirmPassword.length > 0 ? (
-                <p
-                  className={`mt-1 text-[11px] font-medium ${
-                    passwordsMatch ? "text-secondary" : "text-status-coral-text"
-                  }`}
-                >
-                  {passwordsMatch
-                    ? "Passwords match"
-                    : "Passwords do not match"}
-                </p>
-              ) : null}
+                {isSavingPassword ? "Updating..." : "Update Password"}
+              </button>
             </div>
-
-            <button
-              type="submit"
-              disabled={
-                isSavingPassword || !passwordCheck.isValid || !passwordsMatch
-              }
-              className="inline-flex min-h-[44px] items-center justify-center rounded-md bg-primary px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-primary-hover disabled:opacity-50 cursor-pointer"
-            >
-              {isSavingPassword ? "Updating..." : "Update Password"}
-            </button>
           </form>
-        </div>
-      </main>
-    </div>
+        </section>
+      </div>
+    </PortalShell>
   );
 }
