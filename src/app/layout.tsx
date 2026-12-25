@@ -80,7 +80,7 @@ export default function RootLayout({
     >
       <body
         suppressHydrationWarning
-        className="min-h-dvh bg-surface font-sans text-on-surface antialiased"
+        className="min-h-dvh overflow-x-clip bg-surface font-sans text-on-surface antialiased"
       >
         <ToastProvider>
           <QueryProvider>{children}</QueryProvider>

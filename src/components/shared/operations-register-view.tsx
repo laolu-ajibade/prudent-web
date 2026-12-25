@@ -468,23 +468,23 @@ export function OperationsRegisterView({
             </div>
 
             <div className="hidden overflow-x-auto md:block">
-              <table className="w-full min-w-[780px] table-fixed border-collapse text-left text-xs">
+              <table className="w-full table-fixed border-collapse text-left text-xs">
                 <thead>
                   <tr className="border-b border-border-hairline bg-surface-low text-[11px] font-semibold uppercase tracking-wider text-on-surface-variant">
-                    <th className="w-[108px] px-3 py-3 lg:px-4 whitespace-nowrap">
+                    <th className="w-[96px] px-3 py-3 lg:px-4 whitespace-nowrap">
                       Date
                     </th>
-                    <th className="w-[175px] px-3 py-3 lg:px-4 xl:w-[210px] whitespace-nowrap">
+                    <th className="w-[150px] px-3 py-3 lg:w-[175px] lg:px-4 xl:w-[210px] whitespace-nowrap">
                       Transaction
                     </th>
-                    <th className="w-[96px] px-3 py-3 lg:px-4 whitespace-nowrap">
+                    <th className="w-[84px] px-3 py-3 lg:px-4 whitespace-nowrap">
                       Type
                     </th>
                     <th className="px-3 py-3 lg:px-4">Operation</th>
-                    <th className="w-[156px] px-3 py-3 lg:px-4 whitespace-nowrap">
+                    <th className="w-[146px] px-3 py-3 lg:px-4 whitespace-nowrap">
                       Status
                     </th>
-                    <th className="w-[92px] px-3 py-3 text-right lg:px-4 whitespace-nowrap">
+                    <th className="w-[82px] px-3 py-3 text-right lg:px-4 whitespace-nowrap">
                       Action
                     </th>
                   </tr>
