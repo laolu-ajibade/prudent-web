@@ -6,9 +6,6 @@ import type {
   EvidenceFileItem,
   InvesteeProfile,
   InvestorProfile,
-  MonitoringReportItem,
-  PortfolioMetrics,
-  RiskAlertItem,
   TransactionDetail,
   TransactionSummary,
 } from "./domain";
@@ -122,18 +119,6 @@ export interface CreateInvesteeModalProps {
   onClose: () => void;
   onCreated: () => Promise<void>;
   onToast: (message: string, isError?: boolean) => void;
-}
-
-export interface PortfolioOverviewProps {
-  metrics: PortfolioMetrics;
-  alerts: RiskAlertItem[];
-}
-
-export interface ReportCardProps {
-  report: MonitoringReportItem;
-  isAdmin: boolean;
-  onPublish?: (reportId: string) => Promise<void>;
-  onDownloadEvidence: (evidence: EvidenceFileItem) => Promise<void>;
 }
 
 export interface QueryProviderProps {
