@@ -2,6 +2,7 @@
 
 import type { TransactionsTableProps } from "@/types";
 import { formatCurrency } from "@/utils/currency";
+import { truncateWithEllipsis } from "@/utils/text";
 import {
   ArrowRight,
   ArrowUpDown,
@@ -14,6 +15,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { StatusBadge } from "./status-badge";
+
+const MAX_INVESTEE_NAME_LENGTH = 24;
+const MAX_INVESTOR_NAME_LENGTH = 22;
+const MAX_COMMODITY_LENGTH = 18;
 
 export function TransactionsTable({
   transactions,
@@ -243,19 +248,32 @@ export function TransactionsTable({
                         title={txn.investee.businessName}
                         className="truncate text-sm font-semibold text-on-surface"
                       >
-                        {txn.investee.businessName}
+                        {truncateWithEllipsis(
+                          txn.investee.businessName,
+                          MAX_INVESTEE_NAME_LENGTH,
+                        )}
                       </p>
                     ) : null}
-                    <p className="text-xs text-on-surface-variant">
-                      {txn.commodity} · {txn.verifiedProcurementMt}/
-                      {txn.expectedProcurementMt} MT
+                    <p
+                      title={txn.commodity}
+                      className="text-xs text-on-surface-variant"
+                    >
+                      {truncateWithEllipsis(
+                        txn.commodity,
+                        MAX_COMMODITY_LENGTH,
+                      )}{" "}
+                      · {txn.verifiedProcurementMt}/{txn.expectedProcurementMt}{" "}
+                      MT
                     </p>
                     {showInvestor ? (
                       <p
                         title={txn.investor.name}
                         className="truncate text-xs text-outline"
                       >
-                        {txn.investor.name}
+                        {truncateWithEllipsis(
+                          txn.investor.name,
+                          MAX_INVESTOR_NAME_LENGTH,
+                        )}
                       </p>
                     ) : null}
                   </div>
@@ -353,7 +371,10 @@ export function TransactionsTable({
                     }`}
                   >
                     {showReference ? (
-                      <td className="whitespace-nowrap px-4 py-3 font-mono text-xs font-semibold text-primary">
+                      <td
+                        title={txn.reference}
+                        className="max-w-[140px] truncate whitespace-nowrap px-4 py-3 font-mono text-xs font-semibold text-primary"
+                      >
                         {txn.reference}
                       </td>
                     ) : null}
@@ -362,7 +383,10 @@ export function TransactionsTable({
                         title={txn.investee.businessName}
                         className="max-w-[170px] truncate px-4 py-3 text-xs font-semibold text-on-surface"
                       >
-                        {txn.investee.businessName}
+                        {truncateWithEllipsis(
+                          txn.investee.businessName,
+                          MAX_INVESTEE_NAME_LENGTH,
+                        )}
                       </td>
                     ) : null}
                     {showInvestor ? (
@@ -370,11 +394,20 @@ export function TransactionsTable({
                         title={txn.investor.name}
                         className="max-w-[145px] truncate px-4 py-3 text-xs text-on-surface-variant"
                       >
-                        {txn.investor.name}
+                        {truncateWithEllipsis(
+                          txn.investor.name,
+                          MAX_INVESTOR_NAME_LENGTH,
+                        )}
                       </td>
                     ) : null}
-                    <td className="whitespace-nowrap px-4 py-3 text-xs font-medium text-on-surface">
-                      {txn.commodity}
+                    <td
+                      title={txn.commodity}
+                      className="max-w-[120px] truncate whitespace-nowrap px-4 py-3 text-xs font-medium text-on-surface"
+                    >
+                      {truncateWithEllipsis(
+                        txn.commodity,
+                        MAX_COMMODITY_LENGTH,
+                      )}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-right font-sans text-xs font-bold text-on-surface tabular-nums">
                       {formatCurrency(txn.capitalDeployedNgn)}

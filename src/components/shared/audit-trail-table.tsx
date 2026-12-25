@@ -2,6 +2,7 @@
 
 import type { AuditTrailTableProps } from "@/types";
 import { formatDateShort } from "@/utils/currency";
+import { truncateWithEllipsis } from "@/utils/text";
 import {
   ArrowRight,
   ArrowUpDown,
@@ -11,6 +12,10 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
+
+const MAX_ACTOR_NAME_LENGTH = 28;
+const MAX_AUDIT_ACTION_LENGTH = 36;
+const MAX_ENTITY_TYPE_LENGTH = 24;
 
 export function AuditTrailTable({
   logs,
@@ -182,20 +187,32 @@ export function AuditTrailTable({
           visibleRows.map((log) => (
             <div key={log.id} className="space-y-1.5 p-4">
               <div className="flex items-center justify-between gap-2">
-                <span className="truncate font-mono text-xs font-semibold text-primary">
-                  {log.action}
+                <span
+                  title={log.action}
+                  className="truncate font-mono text-xs font-semibold text-primary"
+                >
+                  {truncateWithEllipsis(log.action, MAX_AUDIT_ACTION_LENGTH)}
                 </span>
                 <span className="shrink-0 font-mono text-[11px] text-outline">
                   {formatDateShort(log.createdAt)}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="truncate font-medium text-on-surface">
-                  {log.actorName}
+                <span
+                  title={log.actorName}
+                  className="truncate font-medium text-on-surface"
+                >
+                  {truncateWithEllipsis(log.actorName, MAX_ACTOR_NAME_LENGTH)}
                 </span>
                 {!viewAllHref ? (
-                  <span className="shrink-0 text-on-surface-variant">
-                    {log.entityType}
+                  <span
+                    title={log.entityType}
+                    className="shrink-0 text-on-surface-variant"
+                  >
+                    {truncateWithEllipsis(
+                      log.entityType,
+                      MAX_ENTITY_TYPE_LENGTH,
+                    )}
                   </span>
                 ) : null}
               </div>
@@ -242,14 +259,26 @@ export function AuditTrailTable({
                   <td className="px-4 py-2.5 font-mono text-[11px] text-outline">
                     {formatDateShort(log.createdAt)}
                   </td>
-                  <td className="px-4 py-2.5 font-medium text-on-surface">
-                    {log.actorName}
+                  <td
+                    title={log.actorName}
+                    className="max-w-[200px] truncate px-4 py-2.5 font-medium text-on-surface"
+                  >
+                    {truncateWithEllipsis(log.actorName, MAX_ACTOR_NAME_LENGTH)}
                   </td>
-                  <td className="px-4 py-2.5 font-mono text-[11px] text-primary">
-                    {log.action}
+                  <td
+                    title={log.action}
+                    className="max-w-[260px] truncate px-4 py-2.5 font-mono text-[11px] text-primary"
+                  >
+                    {truncateWithEllipsis(log.action, MAX_AUDIT_ACTION_LENGTH)}
                   </td>
-                  <td className="px-4 py-2.5 text-on-surface-variant">
-                    {log.entityType}
+                  <td
+                    title={log.entityType}
+                    className="max-w-[160px] truncate px-4 py-2.5 text-on-surface-variant"
+                  >
+                    {truncateWithEllipsis(
+                      log.entityType,
+                      MAX_ENTITY_TYPE_LENGTH,
+                    )}
                   </td>
                 </tr>
               ))

@@ -16,6 +16,7 @@ import type {
   OperationsRegisterViewProps,
 } from "@/types";
 import { formatCurrency, formatDateShort } from "@/utils/currency";
+import { truncateWithEllipsis } from "@/utils/text";
 import {
   keepPreviousData,
   useQuery,
@@ -42,11 +43,7 @@ const OPERATIONS_PAGE_SIZE = 15;
 const SEARCH_DEBOUNCE_MS = 250;
 const MAX_OPERATION_TITLE_LENGTH = 44;
 const MAX_OPERATION_SUMMARY_LENGTH = 16;
-
-function truncateWithEllipsis(text: string, maxLength: number): string {
-  if (text.length <= maxLength) return text;
-  return `${text.slice(0, maxLength).trimEnd()}...`;
-}
+const MAX_OPERATION_SUBTITLE_LENGTH = 26;
 
 const TYPE_LABELS: Record<OperationType, string> = {
   REPORT: "Report",
@@ -444,9 +441,15 @@ export function OperationsRegisterView({
                             {formatDateShort(item.occurredAt)}
                           </span>
                         </div>
-                        <p className="mt-0.5 truncate text-[11px] text-on-surface-variant">
-                          {item.investeeName} · {item.commodity} ·{" "}
-                          {TYPE_LABELS[item.type]}
+                        <p
+                          title={`${item.investeeName} · ${item.commodity}`}
+                          className="mt-0.5 truncate text-[11px] text-on-surface-variant"
+                        >
+                          {truncateWithEllipsis(
+                            `${item.investeeName} · ${item.commodity}`,
+                            MAX_OPERATION_SUBTITLE_LENGTH,
+                          )}{" "}
+                          · {TYPE_LABELS[item.type]}
                         </p>
                       </div>
                       <div className="shrink-0">
@@ -533,7 +536,10 @@ export function OperationsRegisterView({
                           title={`${item.investeeName} · ${item.commodity}`}
                           className="truncate text-[11px] text-on-surface-variant"
                         >
-                          {item.investeeName} · {item.commodity}
+                          {truncateWithEllipsis(
+                            `${item.investeeName} · ${item.commodity}`,
+                            MAX_OPERATION_SUBTITLE_LENGTH,
+                          )}
                         </p>
                       </td>
                       <td className="px-3 py-3 lg:px-4 whitespace-nowrap">
