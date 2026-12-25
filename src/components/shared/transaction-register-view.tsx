@@ -34,7 +34,6 @@ export function TransactionRegisterView({
   const [totalCount, setTotalCount] = useState(0);
   const [page, setPage] = useState(1);
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isExporting, setIsExporting] = useState(false);
   const [toast, setToast] = useState<{
