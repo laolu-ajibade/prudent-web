@@ -5,7 +5,6 @@ import { uploadMultipleMediaFiles } from "@/services/api/media.service";
 import { prudentService } from "@/services/api/prudent.service";
 import type {
   AlertStatus,
-  EvidenceCategory,
   MilestoneStatus,
   PendingStatusChange,
   PrudentActionsPanelProps,
@@ -47,6 +46,9 @@ export function PrudentActionsPanel({
     String(detail.verifiedProcurementMt),
   );
   const [draftFiles, setDraftFiles] = useState<UploadedMediaResult[]>([]);
+  const [pendingDraftFiles, setPendingDraftFiles] = useState<
+    Array<{ key: string; name: string }>
+  >([]);
   const [isDraftUploading, setIsDraftUploading] = useState(false);
   const [showDraftTip, setShowDraftTip] = useState(false);
   const [repayAmount, setRepayAmount] = useState("");
@@ -58,7 +60,10 @@ export function PrudentActionsPanel({
   const [milestoneTitle, setMilestoneTitle] = useState("");
   const [milestoneDate, setMilestoneDate] = useState("");
   const [isBusy, setIsBusy] = useState(false);
-  const [isUploading, setIsUploading] = useState(false);
+  const [uploadingDraftId, setUploadingDraftId] = useState<string | null>(null);
+  const [stagedEvidenceByDraft, setStagedEvidenceByDraft] = useState<
+    Record<string, UploadedMediaResult[]>
+  >({});
   const [amendReportId, setAmendReportId] = useState("");
   const [amendSummary, setAmendSummary] = useState("");
   const [amendVolumeMt, setAmendVolumeMt] = useState("");
@@ -174,6 +179,12 @@ export function PrudentActionsPanel({
       return;
     }
 
+    setPendingDraftFiles(
+      incoming.map((file) => ({
+        key: `${file.name}-${file.size}-${file.lastModified}`,
+        name: file.name,
+      })),
+    );
     setIsDraftUploading(true);
     try {
       const uploaded = await uploadMultipleMediaFiles(incoming);
@@ -186,6 +197,7 @@ export function PrudentActionsPanel({
     } catch (err: unknown) {
       reportError(err, "Evidence upload failed");
     } finally {
+      setPendingDraftFiles([]);
       setIsDraftUploading(false);
     }
   };
@@ -195,27 +207,23 @@ export function PrudentActionsPanel({
     if (isDraftUploading) return;
     setIsBusy(true);
     try {
-      const created = await prudentService.createDraftReport({
+      await prudentService.createDraftReport({
         transactionId: detail.id,
         title: reportTitle,
         observations: reportObs,
         verifiedVolumeMt: Number(verifiedMt),
+        evidenceFiles:
+          draftFiles.length > 0
+            ? draftFiles.map((uploaded) => ({
+                fileName: uploaded.fileName,
+                mimeType: uploaded.mimeType,
+                sizeBytes: uploaded.sizeBytes,
+                r2Key: uploaded.key,
+                publicUrl: uploaded.url,
+                category: "INSPECTION_REPORT",
+              }))
+            : undefined,
       });
-
-      if (draftFiles.length > 0) {
-        await Promise.all(
-          draftFiles.map((uploaded) =>
-            prudentService.attachEvidence(created.id, {
-              fileName: uploaded.fileName,
-              mimeType: uploaded.mimeType,
-              sizeBytes: uploaded.sizeBytes,
-              r2Key: uploaded.key,
-              publicUrl: uploaded.url,
-              category: "INSPECTION_REPORT",
-            }),
-          ),
-        );
-      }
 
       setReportTitle("");
       setReportObs("");
@@ -253,15 +261,16 @@ export function PrudentActionsPanel({
     }
   };
 
-  const handleUploadEvidence = async (
+  const handleStageDraftEvidence = async (
     reportId: string,
     fileList: FileList | null,
     existingCount: number,
-    category: EvidenceCategory,
   ) => {
     if (!fileList || fileList.length === 0) return;
     const files = Array.from(fileList);
-    const remaining = MAX_EVIDENCE_FILES_PER_REPORT - existingCount;
+    const stagedCount = stagedEvidenceByDraft[reportId]?.length ?? 0;
+    const remaining =
+      MAX_EVIDENCE_FILES_PER_REPORT - existingCount - stagedCount;
     if (remaining <= 0) {
       reportError(
         new Error(
@@ -281,31 +290,55 @@ export function PrudentActionsPanel({
       return;
     }
 
-    setIsUploading(true);
+    setUploadingDraftId(reportId);
     try {
       const uploadedList = await uploadMultipleMediaFiles(files);
-      await Promise.all(
-        uploadedList.map((uploaded) =>
-          prudentService.attachEvidence(reportId, {
-            fileName: uploaded.fileName,
-            mimeType: uploaded.mimeType,
-            sizeBytes: uploaded.sizeBytes,
-            r2Key: uploaded.key,
-            publicUrl: uploaded.url,
-            category,
-          }),
-        ),
-      );
+      setStagedEvidenceByDraft((prev) => ({
+        ...prev,
+        [reportId]: [...(prev[reportId] ?? []), ...uploadedList],
+      }));
       onToast(
         uploadedList.length === 1
-          ? `Uploaded ${uploadedList[0].fileName}`
-          : `Uploaded ${uploadedList.length} evidence files`,
+          ? `Uploaded ${uploadedList[0].fileName} — click Save to attach`
+          : `Uploaded ${uploadedList.length} files — click Save to attach`,
       );
-      await onRefresh();
     } catch (err: unknown) {
       reportError(err, "Evidence upload failed");
     } finally {
-      setIsUploading(false);
+      setUploadingDraftId(null);
+    }
+  };
+
+  const handleSaveStagedEvidence = async (reportId: string) => {
+    const staged = stagedEvidenceByDraft[reportId];
+    if (!staged || staged.length === 0) return;
+    setIsBusy(true);
+    try {
+      await prudentService.updateDraftReport(reportId, {
+        evidenceFiles: staged.map((uploaded) => ({
+          fileName: uploaded.fileName,
+          mimeType: uploaded.mimeType,
+          sizeBytes: uploaded.sizeBytes,
+          r2Key: uploaded.key,
+          publicUrl: uploaded.url,
+          category: "INSPECTION_REPORT",
+        })),
+      });
+      setStagedEvidenceByDraft((prev) => {
+        const next = { ...prev };
+        delete next[reportId];
+        return next;
+      });
+      onToast(
+        staged.length === 1
+          ? `Saved ${staged[0].fileName} to draft`
+          : `Saved ${staged.length} evidence files to draft`,
+      );
+      await onRefresh();
+    } catch (err: unknown) {
+      reportError(err, "Failed to save evidence to draft");
+    } finally {
+      setIsBusy(false);
     }
   };
 
@@ -474,8 +507,11 @@ export function PrudentActionsPanel({
                   Pending Draft Reports ({draftReports.length})
                 </p>
                 {draftReports.map((draft) => {
+                  const stagedFiles = stagedEvidenceByDraft[draft.id] ?? [];
+                  const isThisDraftUploading = uploadingDraftId === draft.id;
                   const isAtLimit =
-                    draft.evidenceFiles.length >= MAX_EVIDENCE_FILES_PER_REPORT;
+                    draft.evidenceFiles.length + stagedFiles.length >=
+                    MAX_EVIDENCE_FILES_PER_REPORT;
                   return (
                     <div
                       key={draft.id}
@@ -483,7 +519,7 @@ export function PrudentActionsPanel({
                     >
                       <button
                         type="button"
-                        disabled={isBusy || isUploading}
+                        disabled={isBusy || isThisDraftUploading}
                         onClick={() =>
                           setDraftToDelete({ id: draft.id, title: draft.title })
                         }
@@ -505,7 +541,13 @@ export function PrudentActionsPanel({
                                   htmlFor={`edit-draft-title-${draft.id}`}
                                   className="block text-[11px] font-semibold text-on-surface-variant"
                                 >
-                                  Report Title
+                                  Report Title{" "}
+                                  <span
+                                    aria-hidden="true"
+                                    className="text-status-coral-text"
+                                  >
+                                    *
+                                  </span>
                                 </label>
                                 <input
                                   id={`edit-draft-title-${draft.id}`}
@@ -526,7 +568,13 @@ export function PrudentActionsPanel({
                                   htmlFor={`edit-draft-mt-${draft.id}`}
                                   className="block text-[11px] font-semibold text-on-surface-variant"
                                 >
-                                  Verified Volume (MT)
+                                  Verified Volume (MT){" "}
+                                  <span
+                                    aria-hidden="true"
+                                    className="text-status-coral-text"
+                                  >
+                                    *
+                                  </span>
                                 </label>
                                 <input
                                   id={`edit-draft-mt-${draft.id}`}
@@ -548,7 +596,13 @@ export function PrudentActionsPanel({
                                 htmlFor={`edit-draft-obs-${draft.id}`}
                                 className="block text-[11px] font-semibold text-on-surface-variant"
                               >
-                                Observations &amp; Findings
+                                Observations &amp; Findings{" "}
+                                <span
+                                  aria-hidden="true"
+                                  className="text-status-coral-text"
+                                >
+                                  *
+                                </span>
                               </label>
                               <textarea
                                 id={`edit-draft-obs-${draft.id}`}
@@ -609,7 +663,7 @@ export function PrudentActionsPanel({
                                 </span>
                                 <button
                                   type="button"
-                                  disabled={isUploading || isBusy}
+                                  disabled={isThisDraftUploading || isBusy}
                                   onClick={() =>
                                     void handleDeleteEvidence(
                                       draft.id,
@@ -630,11 +684,48 @@ export function PrudentActionsPanel({
                             ))}
                           </div>
                         ) : null}
+                        {stagedFiles.length > 0 ? (
+                          <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-4">
+                            {stagedFiles.map((file, idx) => (
+                              <div
+                                key={`${file.key}-${idx}`}
+                                className="flex min-w-0 items-center justify-between gap-1 rounded border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] text-amber-800"
+                              >
+                                <span
+                                  title={file.fileName}
+                                  className="min-w-0 truncate"
+                                >
+                                  {file.fileName}
+                                </span>
+                                <button
+                                  type="button"
+                                  disabled={isThisDraftUploading || isBusy}
+                                  onClick={() =>
+                                    setStagedEvidenceByDraft((prev) => ({
+                                      ...prev,
+                                      [draft.id]: (prev[draft.id] ?? []).filter(
+                                        (_, i) => i !== idx,
+                                      ),
+                                    }))
+                                  }
+                                  title={`Remove ${file.fileName}`}
+                                  aria-label={`Remove ${file.fileName}`}
+                                  className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-status-coral-text hover:bg-status-coral-bg disabled:opacity-40 cursor-pointer"
+                                >
+                                  <Trash2
+                                    className="h-3 w-3"
+                                    aria-hidden="true"
+                                  />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        ) : null}
                       </div>
                       <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap">
                         <button
                           type="button"
-                          disabled={isBusy || isUploading}
+                          disabled={isBusy || isThisDraftUploading}
                           onClick={() => {
                             if (editingDraftId === draft.id) {
                               setEditingDraftId(null);
@@ -655,14 +746,24 @@ export function PrudentActionsPanel({
                         </button>
                         <label
                           className={`inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-md border border-border-hairline bg-card px-3 py-1.5 text-xs font-semibold text-on-surface ${
-                            isUploading || isAtLimit
+                            isThisDraftUploading || isAtLimit
                               ? "cursor-not-allowed opacity-50"
                               : "hover:bg-surface-low cursor-pointer"
                           }`}
                         >
-                          <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                          {isThisDraftUploading ? (
+                            <Loader2
+                              className="h-3.5 w-3.5 animate-spin"
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <Upload
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                          )}
                           <span>
-                            {isUploading
+                            {isThisDraftUploading
                               ? "Uploading..."
                               : isAtLimit
                                 ? "Max 4 Attached"
@@ -673,21 +774,36 @@ export function PrudentActionsPanel({
                             accept="image/*,.pdf,.xlsx,.xls,.csv"
                             multiple
                             className="sr-only"
-                            disabled={isUploading || isAtLimit}
+                            disabled={isThisDraftUploading || isAtLimit}
                             onChange={(e) => {
-                              void handleUploadEvidence(
+                              void handleStageDraftEvidence(
                                 draft.id,
                                 e.target.files,
                                 draft.evidenceFiles.length,
-                                "INSPECTION_REPORT",
                               );
                               e.target.value = "";
                             }}
                           />
                         </label>
+                        {stagedFiles.length > 0 ? (
+                          <button
+                            type="button"
+                            disabled={isBusy || isThisDraftUploading}
+                            onClick={() =>
+                              void handleSaveStagedEvidence(draft.id)
+                            }
+                            className="inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-md bg-tertiary px-3 py-1.5 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                          >
+                            <span>
+                              {isBusy
+                                ? "Saving..."
+                                : `Save (${stagedFiles.length})`}
+                            </span>
+                          </button>
+                        ) : null}
                         <button
                           type="button"
-                          disabled={isBusy || isUploading}
+                          disabled={isBusy || isThisDraftUploading}
                           onClick={() => handlePublishReport(draft.id)}
                           className="inline-flex min-h-[38px] items-center gap-1.5 whitespace-nowrap rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-hover disabled:opacity-50 cursor-pointer"
                         >
@@ -786,7 +902,10 @@ export function PrudentActionsPanel({
                     htmlFor="rep-title"
                     className="block text-[11px] font-semibold text-on-surface-variant"
                   >
-                    Report Title
+                    Report Title{" "}
+                    <span aria-hidden="true" className="text-status-coral-text">
+                      *
+                    </span>
                   </label>
                   <input
                     id="rep-title"
@@ -802,7 +921,10 @@ export function PrudentActionsPanel({
                     htmlFor="rep-mt"
                     className="block text-[11px] font-semibold text-on-surface-variant"
                   >
-                    Verified Actual Procurement (MT)
+                    Verified Actual Procurement (MT){" "}
+                    <span aria-hidden="true" className="text-status-coral-text">
+                      *
+                    </span>
                   </label>
                   <input
                     id="rep-mt"
@@ -820,7 +942,10 @@ export function PrudentActionsPanel({
                     htmlFor="rep-obs"
                     className="block text-[11px] font-semibold text-on-surface-variant"
                   >
-                    Observations & Findings
+                    Observations & Findings{" "}
+                    <span aria-hidden="true" className="text-status-coral-text">
+                      *
+                    </span>
                   </label>
                   <textarea
                     id="rep-obs"
@@ -834,8 +959,7 @@ export function PrudentActionsPanel({
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="block text-[11px] font-semibold text-on-surface-variant">
-                      Evidence Files (optional, max{" "}
-                      {MAX_EVIDENCE_FILES_PER_REPORT})
+                      Evidence Files (max {MAX_EVIDENCE_FILES_PER_REPORT})
                     </span>
                     <label
                       className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-md border border-border-hairline bg-surface-low px-2.5 py-1 text-[11px] font-semibold text-on-surface ${
@@ -846,20 +970,11 @@ export function PrudentActionsPanel({
                           : "hover:bg-surface-high cursor-pointer"
                       }`}
                     >
-                      {isDraftUploading ? (
-                        <Loader2
-                          className="h-3.5 w-3.5 animate-spin"
-                          aria-hidden="true"
-                        />
-                      ) : (
-                        <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                      )}
+                      <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>
-                        {isDraftUploading
-                          ? "Uploading..."
-                          : draftFiles.length >= MAX_EVIDENCE_FILES_PER_REPORT
-                            ? "Max 4 Selected"
-                            : "Attach Evidence"}
+                        {draftFiles.length >= MAX_EVIDENCE_FILES_PER_REPORT
+                          ? "Max 4 Selected"
+                          : "Attach Evidence"}
                       </span>
                       <input
                         type="file"
@@ -879,7 +994,7 @@ export function PrudentActionsPanel({
                     </label>
                   </div>
 
-                  {draftFiles.length > 0 ? (
+                  {draftFiles.length > 0 || pendingDraftFiles.length > 0 ? (
                     <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                       {draftFiles.map((file, idx) => (
                         <div
@@ -907,6 +1022,23 @@ export function PrudentActionsPanel({
                           </button>
                         </div>
                       ))}
+                      {pendingDraftFiles.map((pending) => (
+                        <div
+                          key={pending.key}
+                          className="flex min-w-0 items-center gap-1.5 rounded border border-border-hairline bg-surface-low px-2 py-1 text-[11px] text-on-surface-variant"
+                        >
+                          <Loader2
+                            className="h-3 w-3 shrink-0 animate-spin text-primary"
+                            aria-hidden="true"
+                          />
+                          <span
+                            title={pending.name}
+                            className="min-w-0 truncate"
+                          >
+                            Uploading {pending.name}...
+                          </span>
+                        </div>
+                      ))}
                     </div>
                   ) : null}
                 </div>
@@ -914,21 +1046,9 @@ export function PrudentActionsPanel({
                 <button
                   type="submit"
                   disabled={isBusy || isDraftUploading}
-                  className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-md bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-primary-hover disabled:opacity-50 cursor-pointer"
+                  className="inline-flex min-h-[40px] items-center justify-center rounded-md bg-primary px-4 py-2 text-xs font-semibold text-white hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                 >
-                  {isDraftUploading ? (
-                    <>
-                      <Loader2
-                        className="h-3.5 w-3.5 animate-spin"
-                        aria-hidden="true"
-                      />
-                      <span>Uploading files...</span>
-                    </>
-                  ) : isBusy ? (
-                    "Saving Draft..."
-                  ) : (
-                    "Save as Draft"
-                  )}
+                  {isBusy ? "Saving Draft..." : "Save as Draft"}
                 </button>
               </form>
 
@@ -964,7 +1084,7 @@ export function PrudentActionsPanel({
                       min="0"
                       value={amendVolumeMt}
                       onChange={(e) => setAmendVolumeMt(e.target.value)}
-                      placeholder="New Volume (MT, optional)"
+                      placeholder="New Volume (MT)"
                       className="rounded-md border border-border-hairline bg-surface-low px-3 py-2 text-xs text-on-surface"
                     />
                   </div>
@@ -973,7 +1093,7 @@ export function PrudentActionsPanel({
                     required
                     value={amendSummary}
                     onChange={(e) => setAmendSummary(e.target.value)}
-                    placeholder="Reason for amendment..."
+                    placeholder="Reason for amendment... *"
                     className="w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2 text-xs text-on-surface"
                   />
                   <button
@@ -1003,7 +1123,10 @@ export function PrudentActionsPanel({
                   htmlFor="repay-amt"
                   className="block text-[11px] font-semibold text-on-surface-variant"
                 >
-                  Amount (₦)
+                  Amount (₦){" "}
+                  <span aria-hidden="true" className="text-status-coral-text">
+                    *
+                  </span>
                 </label>
                 <input
                   id="repay-amt"
@@ -1020,7 +1143,10 @@ export function PrudentActionsPanel({
                   htmlFor="repay-ref"
                   className="block text-[11px] font-semibold text-on-surface-variant"
                 >
-                  Reference
+                  Reference{" "}
+                  <span aria-hidden="true" className="text-status-coral-text">
+                    *
+                  </span>
                 </label>
                 <input
                   id="repay-ref"
@@ -1059,7 +1185,7 @@ export function PrudentActionsPanel({
                   required
                   value={milestoneTitle}
                   onChange={(e) => setMilestoneTitle(e.target.value)}
-                  placeholder="Milestone title"
+                  placeholder="Milestone title *"
                   className="w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2 text-xs text-on-surface"
                 />
                 <input
@@ -1141,7 +1267,7 @@ export function PrudentActionsPanel({
                   required
                   value={recTitle}
                   onChange={(e) => setRecTitle(e.target.value)}
-                  placeholder="Recommendation title"
+                  placeholder="Recommendation title *"
                   className="rounded-md border border-border-hairline bg-surface-low px-3 py-2 text-xs text-on-surface sm:col-span-2"
                 />
                 <select
@@ -1163,7 +1289,7 @@ export function PrudentActionsPanel({
                 rows={2}
                 value={recAction}
                 onChange={(e) => setRecAction(e.target.value)}
-                placeholder="Describe mitigation steps..."
+                placeholder="Describe mitigation steps... *"
                 className="w-full rounded-md border border-border-hairline bg-surface-low px-3 py-2 text-xs text-on-surface"
               />
               <button

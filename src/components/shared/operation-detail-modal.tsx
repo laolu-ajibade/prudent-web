@@ -301,7 +301,13 @@ export function OperationDetailModal({
                       htmlFor="edit-draft-title"
                       className="block text-[11px] font-semibold text-on-surface-variant"
                     >
-                      Report Title
+                      Report Title{" "}
+                      <span
+                        aria-hidden="true"
+                        className="text-status-coral-text"
+                      >
+                        *
+                      </span>
                     </label>
                     <input
                       id="edit-draft-title"
@@ -321,7 +327,13 @@ export function OperationDetailModal({
                       htmlFor="edit-draft-volume"
                       className="block text-[11px] font-semibold text-on-surface-variant"
                     >
-                      Verified Actual Procurement (MT)
+                      Verified Actual Procurement (MT){" "}
+                      <span
+                        aria-hidden="true"
+                        className="text-status-coral-text"
+                      >
+                        *
+                      </span>
                     </label>
                     <input
                       id="edit-draft-volume"
@@ -341,7 +353,13 @@ export function OperationDetailModal({
                       htmlFor="edit-draft-observations"
                       className="block text-[11px] font-semibold text-on-surface-variant"
                     >
-                      Observations &amp; Findings
+                      Observations &amp; Findings{" "}
+                      <span
+                        aria-hidden="true"
+                        className="text-status-coral-text"
+                      >
+                        *
+                      </span>
                     </label>
                     <textarea
                       id="edit-draft-observations"

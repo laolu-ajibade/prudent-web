@@ -74,7 +74,10 @@ export function CreateInvesteeModal({
               htmlFor="inv-business"
               className="block text-[11px] font-semibold text-on-surface-variant"
             >
-              Business Name
+              Business Name{" "}
+              <span aria-hidden="true" className="text-status-coral-text">
+                *
+              </span>
             </label>
             <input
               id="inv-business"
@@ -91,7 +94,10 @@ export function CreateInvesteeModal({
               htmlFor="inv-sector"
               className="block text-[11px] font-semibold text-on-surface-variant"
             >
-              Sector
+              Sector{" "}
+              <span aria-hidden="true" className="text-status-coral-text">
+                *
+              </span>
             </label>
             <input
               id="inv-sector"
@@ -107,7 +113,10 @@ export function CreateInvesteeModal({
               htmlFor="inv-contact-name"
               className="block text-[11px] font-semibold text-on-surface-variant"
             >
-              Contact Name
+              Contact Name{" "}
+              <span aria-hidden="true" className="text-status-coral-text">
+                *
+              </span>
             </label>
             <input
               id="inv-contact-name"
@@ -124,7 +133,10 @@ export function CreateInvesteeModal({
               htmlFor="inv-contact-email"
               className="block text-[11px] font-semibold text-on-surface-variant"
             >
-              Contact Email
+              Contact Email{" "}
+              <span aria-hidden="true" className="text-status-coral-text">
+                *
+              </span>
             </label>
             <input
               id="inv-contact-email"

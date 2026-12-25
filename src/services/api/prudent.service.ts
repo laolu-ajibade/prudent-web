@@ -218,6 +218,14 @@ export const prudentService = {
     title: string;
     observations: string;
     verifiedVolumeMt: number;
+    evidenceFiles?: Array<{
+      fileName: string;
+      mimeType: string;
+      sizeBytes: number;
+      r2Key: string;
+      publicUrl: string;
+      category: EvidenceCategory;
+    }>;
   }) =>
     apiRequest<{ id: string; status: string }>("/api/v1/reports", {
       method: "POST",
@@ -230,6 +238,14 @@ export const prudentService = {
       title?: string;
       observations?: string;
       verifiedVolumeMt?: number;
+      evidenceFiles?: Array<{
+        fileName: string;
+        mimeType: string;
+        sizeBytes: number;
+        r2Key: string;
+        publicUrl: string;
+        category: EvidenceCategory;
+      }>;
     },
   ) =>
     apiRequest<{ id: string; status: string }>(`/api/v1/reports/${reportId}`, {

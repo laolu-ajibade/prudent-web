@@ -28,15 +28,6 @@ export function PortalLoadingState({
     setStoredUser(getStoredUser());
   }, []);
 
-  if (variant === "centered") {
-    return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-surface p-6">
-        <PrudentLogo />
-        <p className="text-xs font-medium text-on-surface-variant">{label}</p>
-      </div>
-    );
-  }
-
   const inferredRole = inferRoleFromPathname(pathname);
   const resolvedUser: AuthUser | null =
     userProp ??
@@ -52,6 +43,15 @@ export function PortalLoadingState({
         }
       : null);
 
+  if (variant === "centered" && !resolvedUser) {
+    return (
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-surface p-6">
+        <PrudentLogo />
+        <p className="text-xs font-medium text-on-surface-variant">{label}</p>
+      </div>
+    );
+  }
+
   const skeletonBody = (
     <div className="space-y-5">
       <div className="flex items-center justify-center gap-3 py-3">
@@ -60,6 +60,13 @@ export function PortalLoadingState({
           {label}
         </span>
       </div>
+
+      {variant === "centered" ? (
+        <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3">
+          <PrudentLogo />
+          <p className="text-xs font-medium text-on-surface-variant">{label}</p>
+        </div>
+      ) : null}
 
       {variant === "dashboard" ? (
         <>

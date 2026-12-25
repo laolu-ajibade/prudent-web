@@ -84,7 +84,10 @@ export function CreateTransactionModal({
                 htmlFor="txn-investee"
                 className="block text-[11px] font-semibold text-on-surface-variant"
               >
-                Investee
+                Investee{" "}
+                <span aria-hidden="true" className="text-status-coral-text">
+                  *
+                </span>
               </label>
               <select
                 id="txn-investee"
@@ -104,7 +107,10 @@ export function CreateTransactionModal({
                 htmlFor="txn-investor"
                 className="block text-[11px] font-semibold text-on-surface-variant"
               >
-                Assigned Investor
+                Assigned Investor{" "}
+                <span aria-hidden="true" className="text-status-coral-text">
+                  *
+                </span>
               </label>
               <select
                 id="txn-investor"
@@ -127,7 +133,10 @@ export function CreateTransactionModal({
                 htmlFor="txn-commodity"
                 className="block text-[11px] font-semibold text-on-surface-variant"
               >
-                Commodity
+                Commodity{" "}
+                <span aria-hidden="true" className="text-status-coral-text">
+                  *
+                </span>
               </label>
               <select
                 id="txn-commodity"
@@ -145,7 +154,10 @@ export function CreateTransactionModal({
                 htmlFor="txn-capital"
                 className="block text-[11px] font-semibold text-on-surface-variant"
               >
-                Capital Deployed (₦)
+                Capital Deployed (₦){" "}
+                <span aria-hidden="true" className="text-status-coral-text">
+                  *
+                </span>
               </label>
               <input
                 id="txn-capital"
@@ -162,7 +174,10 @@ export function CreateTransactionModal({
                 htmlFor="txn-mt"
                 className="block text-[11px] font-semibold text-on-surface-variant"
               >
-                Expected Volume (MT)
+                Expected Volume (MT){" "}
+                <span aria-hidden="true" className="text-status-coral-text">
+                  *
+                </span>
               </label>
               <input
                 id="txn-mt"
@@ -181,7 +196,10 @@ export function CreateTransactionModal({
               htmlFor="txn-threshold"
               className="block text-[11px] font-semibold text-on-surface-variant"
             >
-              Deviation Alert Threshold (%)
+              Deviation Alert Threshold (%){" "}
+              <span aria-hidden="true" className="text-status-coral-text">
+                *
+              </span>
             </label>
             <input
               id="txn-threshold"
@@ -200,7 +218,10 @@ export function CreateTransactionModal({
               htmlFor="txn-activity"
               className="block text-[11px] font-semibold text-on-surface-variant"
             >
-              Commercial Activity
+              Commercial Activity{" "}
+              <span aria-hidden="true" className="text-status-coral-text">
+                *
+              </span>
             </label>
             <textarea
               id="txn-activity"
