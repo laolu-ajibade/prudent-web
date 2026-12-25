@@ -16,6 +16,7 @@ import type {
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { PortalLoadingState } from "./portal-loading-state";
 import { PortalShell } from "./portal-shell";
 import { TransactionsTable } from "./transactions-table";
 
@@ -24,7 +25,6 @@ const REGISTER_PAGE_SIZE = 50;
 export function TransactionRegisterView({
   expectedRole,
   title,
-  subtitle,
   backHref,
   showInvestor = true,
   showInvestee = true,
@@ -118,10 +118,10 @@ export function TransactionRegisterView({
 
   if (isLoading || !user) {
     return (
-      <div className="mx-auto max-w-[1320px] space-y-4 p-6">
-        <div className="h-12 w-64 rounded-md bg-surface-high" />
-        <div className="h-64 rounded-xl border border-border-hairline bg-card" />
-      </div>
+      <PortalLoadingState
+        variant="register"
+        label="Loading transaction register..."
+      />
     );
   }
 
@@ -129,7 +129,6 @@ export function TransactionRegisterView({
     <PortalShell
       user={user}
       title={title}
-      subtitle={subtitle}
       onLogout={handleLogout}
       toast={toast}
     >
@@ -139,6 +138,7 @@ export function TransactionRegisterView({
         detailBaseHref={`${ROLE_ROUTES[expectedRole]}/transactions`}
         showInvestor={showInvestor}
         showInvestee={showInvestee}
+        showProcurement
         searchQuery={searchQuery}
         onSearchChange={(q) => {
           setSearchQuery(q);
@@ -146,6 +146,10 @@ export function TransactionRegisterView({
         }}
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
+        onRefresh={() => {
+          setPage(1);
+          return fetchRegisterPage(1, "");
+        }}
       />
 
       <div className="flex items-center justify-between rounded-xl border border-border-hairline bg-card px-4 py-3 text-xs shadow-card">

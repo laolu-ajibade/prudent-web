@@ -3,6 +3,7 @@
 import { MarketIntelligencePanel } from "@/components/shared/market-intelligence-panel";
 import { MetricCard } from "@/components/shared/metric-card";
 import { PortalBanner } from "@/components/shared/portal-banner";
+import { PortalLoadingState } from "@/components/shared/portal-loading-state";
 import { PortalShell } from "@/components/shared/portal-shell";
 import { TransactionsTable } from "@/components/shared/transactions-table";
 import { usePortalSession } from "@/hooks/usePortalSession";
@@ -32,18 +33,17 @@ export default function InvesteePortalPage() {
 
   if (isLoading || !user) {
     return (
-      <div className="mx-auto max-w-7xl space-y-4 p-6">
-        <div className="h-12 w-64 rounded-md bg-surface-high" />
-        <div className="h-64 rounded-xl border border-border-hairline bg-card" />
-      </div>
+      <PortalLoadingState
+        variant="dashboard"
+        label="Loading business overview..."
+      />
     );
   }
 
   return (
     <PortalShell
       user={user}
-      title="Investee Operations Portal"
-      subtitle="Transaction records, independent monitoring reports, obligations, and authorised investor access"
+      title="Overview"
       onLogout={handleLogout}
       toast={toast}
     >
@@ -104,6 +104,7 @@ export default function InvesteePortalPage() {
         detailBaseHref="/investee/transactions"
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
+        onRefresh={handleRefreshAll}
         showInvestee={false}
       />
 

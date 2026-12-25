@@ -5,6 +5,7 @@ import { CreateInvesteeModal } from "@/components/shared/create-investee-modal";
 import { CreateTransactionModal } from "@/components/shared/create-transaction-modal";
 import { MarketIntelligencePanel } from "@/components/shared/market-intelligence-panel";
 import { MetricCard } from "@/components/shared/metric-card";
+import { PortalLoadingState } from "@/components/shared/portal-loading-state";
 import { PortalShell } from "@/components/shared/portal-shell";
 import { PrudentActionsPanel } from "@/components/shared/prudent-actions-panel";
 import { TransactionsTable } from "@/components/shared/transactions-table";
@@ -82,18 +83,17 @@ export default function PrudentPortalPage() {
 
   if (isLoading || !user) {
     return (
-      <div className="mx-auto max-w-7xl space-y-4 p-6">
-        <div className="h-12 w-64 rounded-md bg-surface-high" />
-        <div className="h-64 rounded-xl border border-border-hairline bg-card" />
-      </div>
+      <PortalLoadingState
+        variant="dashboard"
+        label="Loading management portal..."
+      />
     );
   }
 
   return (
     <PortalShell
       user={user}
-      title="Prudent Management Portal"
-      subtitle="Independent transaction monitoring, verification, and risk oversight"
+      title="Overview"
       onLogout={handleLogout}
       toast={toast}
       actions={
@@ -170,6 +170,7 @@ export default function PrudentPortalPage() {
         detailBaseHref="/prudent/transactions"
         onExportExcel={handleExportExcel}
         isExporting={isExporting}
+        onRefresh={handleRefreshAll}
         selectedId={selectedId}
         onSelect={setSelectedId}
       />
@@ -194,6 +195,7 @@ export default function PrudentPortalPage() {
         viewAllHref="/prudent/audit-trail"
         onExportExcel={handleExportAuditLogs}
         isExporting={isExportingAudit}
+        onRefresh={loadAdminLookups}
       />
 
       <CreateTransactionModal

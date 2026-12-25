@@ -1,5 +1,6 @@
 "use client";
 
+import { PortalLoadingState } from "@/components/shared/portal-loading-state";
 import { PortalShell } from "@/components/shared/portal-shell";
 import {
   clearAuthSession,
@@ -174,18 +175,17 @@ export default function SettingsPage() {
 
   if (!user) {
     return (
-      <div className="mx-auto max-w-[1320px] space-y-4 p-6">
-        <div className="h-12 w-64 rounded-md bg-surface-high" />
-        <div className="h-64 rounded-xl border border-border-hairline bg-card" />
-      </div>
+      <PortalLoadingState
+        variant="register"
+        label="Loading account settings..."
+      />
     );
   }
 
   return (
     <PortalShell
       user={user}
-      title="Account Settings"
-      subtitle="Manage your profile identity, organization details, and account security"
+      title="Settings"
       onLogout={handleLogout}
       toast={toast}
     >

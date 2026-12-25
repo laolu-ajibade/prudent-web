@@ -1,18 +1,8 @@
 "use client";
 
-import { CHART_THEME } from "@/constants";
 import type { MarketIntelligencePanelProps } from "@/types";
 import { formatCurrency, formatDateShort } from "@/utils/currency";
 import { RefreshCw } from "lucide-react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 import { StatusBadge } from "./status-badge";
 
 export function MarketIntelligencePanel({
@@ -20,16 +10,11 @@ export function MarketIntelligencePanel({
   isRefreshing,
   onRefresh,
 }: MarketIntelligencePanelProps) {
-  const chartData = quotes.map((q) => ({
-    commodity: q.commodity,
-    priceUsd: q.priceUsd,
-  }));
-
   return (
-    <section className="rounded-xl border border-border-hairline bg-card p-5 shadow-card">
-      <div className="flex items-start justify-between gap-3">
+    <section className="overflow-hidden rounded-lg border border-border-hairline bg-card shadow-card">
+      <div className="flex items-center justify-between gap-3 border-b border-border-hairline px-5 py-3.5">
         <div>
-          <h2 className="text-base font-bold text-on-surface">
+          <h2 className="text-sm font-semibold text-on-surface">
             Commodity Market Intelligence
           </h2>
           <p className="text-xs text-on-surface-variant">
@@ -41,26 +26,25 @@ export function MarketIntelligencePanel({
           aria-label={
             isRefreshing ? "Refreshing market prices" : "Refresh market prices"
           }
-          title="Refresh Prices"
           onClick={onRefresh}
           disabled={isRefreshing}
-          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-border-hairline bg-surface-low text-on-surface transition-colors hover:border-outline hover:bg-surface-high disabled:opacity-50 cursor-pointer"
+          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md border border-border-hairline bg-card px-2.5 text-xs font-medium text-on-surface transition-colors hover:border-outline hover:bg-surface-low disabled:opacity-50 cursor-pointer"
         >
           <RefreshCw
-            className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`}
+            className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`}
             aria-hidden="true"
           />
+          <span className="hidden sm:inline">
+            {isRefreshing ? "Refreshing" : "Refresh"}
+          </span>
         </button>
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 divide-y divide-border-hairline lg:grid-cols-3 lg:divide-x lg:divide-y-0">
         {quotes.map((quote) => (
-          <div
-            key={quote.commodity}
-            className="rounded-lg border border-border-hairline bg-surface-low p-4"
-          >
+          <div key={quote.commodity} className="p-5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-bold text-on-surface">
+              <span className="text-sm font-semibold text-on-surface">
                 {quote.commodity}
               </span>
               <StatusBadge
@@ -74,58 +58,32 @@ export function MarketIntelligencePanel({
               />
             </div>
 
-            <div className="mt-2 flex items-baseline justify-between gap-2">
+            <div className="mt-2.5 flex items-baseline justify-between gap-2">
               <span className="font-sans text-xl font-bold tracking-tight text-on-surface tabular-nums">
                 {formatCurrency(quote.priceNgn, "NGN")}
               </span>
-              <span className="font-sans text-xs font-semibold text-primary tabular-nums">
-                {formatCurrency(quote.priceUsd, "USD")}
+              <span className="font-sans text-xs font-semibold text-on-surface-variant tabular-nums">
+                {formatCurrency(quote.priceUsd, "USD")} / MT
               </span>
             </div>
 
-            <div className="mt-2 space-y-0.5 text-[11px] text-on-surface-variant">
-              <p>Unit: {quote.unit}</p>
-              <p>Source: {quote.source}</p>
-              <p className="font-mono text-[10px] text-outline">
-                Updated: {formatDateShort(quote.fetchedAt)}
-              </p>
-            </div>
+            <dl className="mt-3 space-y-1.5 border-t border-border-hairline pt-3 text-[11px]">
+              <div className="flex items-center justify-between gap-2">
+                <dt className="shrink-0 text-on-surface-variant">Source</dt>
+                <dd className="min-w-0 truncate font-medium text-on-surface">
+                  {quote.source}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <dt className="text-on-surface-variant">Updated</dt>
+                <dd className="font-mono text-outline">
+                  {formatDateShort(quote.fetchedAt)}
+                </dd>
+              </div>
+            </dl>
           </div>
         ))}
       </div>
-
-      {chartData.length > 0 ? (
-        <div className="mt-5 h-52 w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart
-              data={chartData}
-              margin={{ top: 8, right: 12, left: 0, bottom: 0 }}
-            >
-              <CartesianGrid strokeDasharray="3 3" stroke={CHART_THEME.grid} />
-              <XAxis
-                dataKey="commodity"
-                tick={{ fill: CHART_THEME.textMuted, fontSize: 12 }}
-              />
-              <YAxis tick={{ fill: CHART_THEME.textMuted, fontSize: 11 }} />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: CHART_THEME.tooltipBg,
-                  border: "none",
-                  borderRadius: "8px",
-                  color: "#ffffff",
-                  fontSize: "12px",
-                }}
-              />
-              <Bar
-                dataKey="priceUsd"
-                name="Price (USD/MT)"
-                fill={CHART_THEME.primary}
-                radius={[4, 4, 0, 0]}
-              />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      ) : null}
     </section>
   );
 }

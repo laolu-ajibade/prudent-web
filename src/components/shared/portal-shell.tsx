@@ -53,7 +53,6 @@ function isNavItemActive(pathname: string, href: string): boolean {
 export function PortalShell({
   user,
   title,
-  subtitle,
   onLogout,
   toast,
   actions,
@@ -218,9 +217,6 @@ export function PortalShell({
                 <h1 className="truncate text-base font-bold tracking-tight text-on-surface sm:text-lg">
                   {title}
                 </h1>
-                <p className="hidden truncate text-xs text-on-surface-variant sm:block">
-                  {subtitle}
-                </p>
               </div>
             </div>
 

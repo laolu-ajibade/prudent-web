@@ -18,6 +18,7 @@ import type {
 import { ArrowLeft } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { PortalLoadingState } from "./portal-loading-state";
 import { PortalShell } from "./portal-shell";
 import { TransactionDetailPanel } from "./transaction-detail-panel";
 
@@ -96,21 +97,18 @@ export function TransactionDetailView({
 
   if (isLoading || !user) {
     return (
-      <div className="mx-auto max-w-[1320px] space-y-4 p-6">
-        <div className="h-12 w-64 rounded-md bg-surface-high" />
-        <div className="h-64 rounded-xl border border-border-hairline bg-card" />
-      </div>
+      <PortalLoadingState
+        variant="detail"
+        label="Loading transaction details..."
+      />
     );
   }
 
   return (
     <PortalShell
       user={user}
-      title={detail ? `${detail.reference} — Details` : "Transaction Details"}
-      subtitle={
-        detail
-          ? `${detail.investee.businessName} · ${detail.commodity}`
-          : "Transaction monitoring record"
+      title={
+        detail ? `View Transaction: ${detail.reference}` : "View Transaction"
       }
       onLogout={handleLogout}
       toast={toast}

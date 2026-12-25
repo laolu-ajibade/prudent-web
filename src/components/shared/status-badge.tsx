@@ -17,25 +17,31 @@ const CORAL_STATUSES = new Set([
   "STALE",
 ]);
 
-export function StatusBadge({ status }: StatusBadgeProps) {
+export function StatusBadge({ status, variant = "badge" }: StatusBadgeProps) {
   const normalized = status.toUpperCase();
-  let toneClasses =
-    "bg-surface-high text-on-surface-variant border-border-hairline";
+  const isInline = variant === "inline";
+
+  let textClass = "text-on-surface-variant";
+  let boxClass = "bg-surface-high border-border-hairline";
   let glyph = "•";
 
   if (MINT_STATUSES.has(normalized)) {
-    toneClasses =
-      "bg-status-mint-bg text-status-mint-text border-status-mint-border";
+    textClass = "text-status-mint-text";
+    boxClass = "bg-status-mint-bg border-status-mint-border";
     glyph = "↗";
   } else if (CORAL_STATUSES.has(normalized)) {
-    toneClasses =
-      "bg-status-coral-bg text-status-coral-text border-status-coral-border";
+    textClass = "text-status-coral-text";
+    boxClass = "bg-status-coral-bg border-status-coral-border";
     glyph = "↘";
   }
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold tracking-tight ${toneClasses}`}
+      className={`inline-flex items-center gap-1 ${textClass} ${
+        isInline
+          ? "text-[10.5px] font-bold tracking-wide"
+          : `rounded-md border px-2 py-0.5 text-[11px] font-semibold tracking-tight ${boxClass}`
+      }`}
     >
       <span aria-hidden="true">{glyph}</span>
       <span>{normalized.replace(/_/g, " ")}</span>

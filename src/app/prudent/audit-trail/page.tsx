@@ -1,6 +1,7 @@
 "use client";
 
 import { AuditTrailTable } from "@/components/shared/audit-trail-table";
+import { PortalLoadingState } from "@/components/shared/portal-loading-state";
 import { PortalShell } from "@/components/shared/portal-shell";
 import { ROLE_ROUTES } from "@/constants";
 import {
@@ -106,17 +107,14 @@ export default function PrudentAuditTrailPage() {
 
   if (isLoading || !user) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-surface text-xs text-on-surface-variant">
-        Loading audit trail...
-      </div>
+      <PortalLoadingState variant="register" label="Loading audit trail..." />
     );
   }
 
   return (
     <PortalShell
       user={user}
-      title="Audit Trail Register"
-      subtitle="Complete activity and verification log across monitored transactions"
+      title="Audit Trail"
       onLogout={handleLogout}
       toast={toast}
     >
@@ -129,6 +127,10 @@ export default function PrudentAuditTrailPage() {
         onSearchChange={(q) => {
           setSearchQuery(q);
           setPage(1);
+        }}
+        onRefresh={() => {
+          setPage(1);
+          return fetchAuditPage(1, "");
         }}
       />
 

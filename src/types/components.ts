@@ -15,6 +15,7 @@ import type {
 
 export interface StatusBadgeProps {
   status: string;
+  variant?: "badge" | "inline";
 }
 
 export interface PrudentLogoProps {
@@ -43,6 +44,7 @@ export interface TransactionsTableProps {
   detailBaseHref?: string;
   showInvestor?: boolean;
   showInvestee?: boolean;
+  showProcurement?: boolean;
   totalCount?: number;
   maxVisibleRows?: number;
   viewAllHref?: string;
@@ -50,6 +52,7 @@ export interface TransactionsTableProps {
   isExporting?: boolean;
   searchQuery?: string;
   onSearchChange?: (query: string) => void;
+  onRefresh?: () => Promise<void> | void;
 }
 
 export interface TransactionDetailViewProps {
@@ -71,10 +74,10 @@ export interface AuthSplitLayoutProps {
 export interface TransactionRegisterViewProps {
   expectedRole: AuthUser["role"];
   title: string;
-  subtitle: string;
   backHref: string;
   showInvestor?: boolean;
   showInvestee?: boolean;
+  showProcurement?: boolean;
 }
 
 export interface AuditTrailTableProps {
@@ -86,6 +89,7 @@ export interface AuditTrailTableProps {
   isExporting?: boolean;
   searchQuery?: string;
   onSearchChange?: (query: string) => void;
+  onRefresh?: () => Promise<void> | void;
 }
 
 export interface TransactionDetailPanelProps {
@@ -150,7 +154,6 @@ export interface PortalNavItem {
 export interface PortalShellProps {
   user: AuthUser;
   title: string;
-  subtitle: string;
   onLogout: () => void;
   toast?: { message: string; isError: boolean } | null;
   actions?: React.ReactNode;
@@ -162,4 +165,9 @@ export interface PortalBannerProps {
   roleLabel: string;
   latestTransaction?: TransactionSummary;
   detailBaseHref: string;
+}
+
+export interface PortalLoadingStateProps {
+  variant?: "centered" | "dashboard" | "register" | "detail";
+  label?: string;
 }

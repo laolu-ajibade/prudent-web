@@ -4,8 +4,7 @@ export default function InvesteeRegisterPage() {
   return (
     <TransactionRegisterView
       expectedRole="INVESTEE"
-      title="Business Transaction Register"
-      subtitle="Complete register of transactions belonging to your business"
+      title="Transactions"
       backHref="/investee"
       showInvestee={false}
     />

@@ -4,8 +4,7 @@ export default function InvestorRegisterPage() {
   return (
     <TransactionRegisterView
       expectedRole="INVESTOR"
-      title="Investor Transaction Register"
-      subtitle="Complete register of your financed transactions"
+      title="Transactions"
       backHref="/investor"
       showInvestor={false}
     />
